@@ -13,8 +13,8 @@ body {
   --num: #8f57ff;
   --cell-w: 7.2px;
   --cell-h: 13px;
-  --margin: 64px;
-  --wide: 1008px;
+  --margin: 24px;
+  --wide: 100%;
   --desk-h: 184px;
   --bar-h: 46px;
   --eye-w: 216px;
@@ -23,9 +23,12 @@ body {
 
 .stage {
   display: grid;
-  grid-template-columns: min(calc(100vw - 2 * var(--margin)), var(--wide));
+  width: 100%;
+  box-sizing: border-box;
+  padding-inline: var(--margin);
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: calc(6 * var(--cell-h)) minmax(0, 1fr) var(--bar-h) var(--desk-h) var(--cell-h);
-  justify-content: center;
+  justify-content: stretch;
   font: 400 12px/13px "Plex Mono", ui-monospace, monospace;
 }
 
@@ -1345,6 +1348,58 @@ a.md-link:hover {
 .t-hang .tx {
   padding-left: calc(9 * var(--cell-w));
   text-indent: calc(-9 * var(--cell-w));
+}
+
+.t-job {
+  margin-top: calc(var(--cell-h) * 1.15);
+}
+
+.t-when {
+  color: var(--dim);
+}
+
+.t-role {
+  color: var(--ink);
+}
+
+.t-org,
+a.md-link.t-org {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a.md-link.t-org:hover {
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+}
+
+.t-prose .tx {
+  max-width: 96ch;
+  font-size: 13px;
+  line-height: 1.65;
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+
+.t-lead .tx {
+  padding-top: 6px;
+}
+
+.t-prose + .t-prose .tx {
+  padding-top: 8px;
+}
+
+.term-gifs {
+  margin: 12px calc(2 * var(--cell-w)) 4px;
+}
+
+.term-gifs img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  border: 0;
+  background: none;
 }
 
 .t-done {

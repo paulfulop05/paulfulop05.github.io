@@ -77,8 +77,8 @@ const chroma = (value) => Math.hypot(lab(value)[1], lab(value)[2]);
 const mix = (a, b, t) => `#${hex(a).map((v, n) => Math.round(v * (1 - t) + hex(b)[n] * t).toString(16).padStart(2, "0")).join("")}`;
 
 const DEFAULT_THEME = "blackmoney";
-const THEME_KEY = "portfolio.scheme";
-const WORM_KEY = "portfolio.worm";
+const THEME_KEY = "paulfulop.scheme";
+const WORM_KEY = "paulfulop.worm";
 let currentTheme = DEFAULT_THEME;
 let openEntry = null;
 let booted = false;
@@ -147,7 +147,6 @@ const entries = [
   { id: "about", label: "whoami", kind: "about", tile: "about" },
   ...projectEntries.filter((entry) => !entry.parent),
   { id: "work", label: "work/", kind: "work", tile: "work" },
-  { id: "talks", label: "talks/", kind: "talks", tile: "talks" },
   ...(childrenOf("more").length ? [{ id: "more", label: "more/", kind: "more" }] : []),
   ...(stack ? [{ id: "stack", label: "stack/", kind: "stack", tile: "stack" }] : []),
   { id: "themes", label: "themes/", kind: "themes", tile: "themes" },
@@ -297,30 +296,96 @@ function room(used) {
   return Math.max(6, Math.min(GAUGE, chars - used));
 }
 
+function paragraphs(text) {
+  return String(text || "")
+    .split(/\n+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+function bodyParagraphs(project) {
+  const chunks = [];
+  let buf = [];
+  const flush = () => {
+    if (buf.length) chunks.push(buf.join(" "));
+    buf = [];
+  };
+  for (const line of project.lines || []) {
+    if (!line.trim() || line.startsWith("#") || line.includes("\u0001") || line.startsWith("Built with ") || /^\[/.test(line)) {
+      flush();
+      continue;
+    }
+    buf.push(line.trim());
+  }
+  flush();
+  const lead = (project.description || "").trim();
+  return chunks.filter((part) => part !== lead);
+}
+
+function linkLine(label, href) {
+  if (!href) return null;
+  return { segments: [[pad(label), "t-key"], [href.replace(/^https:\/\//, ""), "", href]] };
+}
+
+const CLIPS = {
+  elderycare: "shots/clips/elderycare.gif",
+  "eco-rewards": "shots/clips/eco-rewards.gif",
+  "toy-language-interpreter": "shots/clips/tli.gif",
+  "chess-game": "shots/clips/chess.gif",
+  psh: "shots/clips/psh.gif",
+  "obstruction-game": "shots/clips/obstruction.gif",
+  "snake-game": "shots/clips/snake.gif",
+  "lee-s-algorithm": "shots/clips/lee.gif",
+};
+
+function clipFiles(project) {
+  return [CLIPS[project.repo] || `shots/clips/${project.repo}.gif`];
+}
+
+function mountPreviews(project) {
+  return (host) => {
+    const row = document.createElement("div");
+    row.className = "term-gifs";
+    for (const file of clipFiles(project)) {
+      const img = document.createElement("img");
+      img.alt = `${project.repo} preview`;
+      img.decoding = "async";
+      img.src = file;
+      row.append(img);
+    }
+    host.append(row);
+  };
+}
+
 function projectSpec(project) {
   const { share, note } = starShare(project.stars || 0);
+  const known = (value) => value !== null && value !== undefined;
+  const prose = paragraphs(project.description).map((part, index) => ({ segments: [part], className: index ? "t-prose" : "t-prose t-lead" }));
+  const more = bodyParagraphs(project).map((part) => ({ segments: [part], className: "t-prose" }));
   const out = [
     { segments: [[project.repo, "md-h md-h1"]] },
-    ...(project.description ? [{ segments: [project.description], className: "t-dim" }] : []),
+    ...(project.tag ? [{ segments: [[project.tag, "t-dim"]] }] : []),
+    ...prose,
+    ...more,
     { segments: [" "] },
-    fact("stars", project.stars, ["  ", ...gauge(share / 100, 17 + note.length), ...(note ? [[note, "t-dim"]] : [])]),
-    fact("forks", project.forks),
-    fact("watch", project.watchers),
-    fact("commits", project.commits),
+    ...(project.stack?.length ? [{ segments: [[pad("stack"), "t-key"], project.stack.join("  ·  ")] }] : []),
+    linkLine("github", project.github),
+    ...(project.url && project.url !== project.github ? [linkLine("live", project.url)] : []),
+    ...(known(project.stars) ? [fact("stars", project.stars, ["  ", ...gauge(share / 100, 17 + note.length), ...(note ? [[note, "t-dim"]] : [])])] : []),
+    ...(known(project.forks) ? [fact("forks", project.forks)] : []),
+    ...(known(project.watchers) ? [fact("watch", project.watchers)] : []),
+    ...(known(project.commits) ? [fact("commits", project.commits)] : []),
     ...Object.entries(project.counts || {}).map(([name, value]) => fact(name, value)),
-    fact("files", project.files),
-    { segments: [[pad("lang"), "t-key"], [project.language || "—", "md-code"], ...(project.license ? [["  " + project.license, "t-dim"]] : [])] },
-    { segments: [[pad("since"), "t-key"], project.created || "—", ["  pushed ", "t-dim"], project.pushed] },
-  ];
-  const url = project.url;
+    ...(known(project.files) ? [fact("files", project.files)] : []),
+    ...(project.created ? [{ segments: [[pad("since"), "t-key"], project.created, ["  pushed ", "t-dim"], project.pushed || "—"] }] : []),
+  ].filter(Boolean);
   return {
     cwd: `~/P/${project.repo}`,
     branch: project.branch || "main",
-    shots: project.images.map((image, index) => ({ ...image, repo: project.repo, file: image.file, name: image.label || fileLabel(image, index) })),
+    shots: [],
     blocks: [
       { cmd: `fetch ${project.repo}`, out },
-      { cmd: "ls shots/", viewer: true },
-      { cmd: `open ${url.replace(/^https:\/\//, "")}`, link: { text: url.replace(/^https:\/\//, ""), href: url } },
+      { cmd: "ls shots/clips/", mount: mountPreviews(project) },
     ],
   };
 }
@@ -344,9 +409,7 @@ function aboutSpec() {
     blocks: [
       {
         cmd: "whoami",
-        out: [
-          ...about.bio.map((line) => ({ segments: [line], className: "t-dim" })),
-        ],
+        out: about.bio.flatMap((line) => paragraphs(line).map((part) => ({ segments: [part], className: "t-prose" }))),
       },
       {
         cmd: `fetch ${about.name}`,
@@ -384,7 +447,7 @@ function stackSpec() {
       { cmd: "stack --languages", out: lang },
       {
         cmd: "stack --tools",
-        out: [...grid(stack.tools, 12), { segments: ["numbers: repos with evidence (files, topics, names)"], className: "t-dim" }],
+        out: grid(stack.tools, 12),
       },
       ...(stack.ai?.length ? [{ cmd: "stack --ai-tools", out: [...grid(stack.ai, 12), { segments: ["listed by the owner"], className: "t-dim" }] }] : []),
       { cmd: "stack --site", out: stack.site.map((tool) => ({ segments: [{ icon: tool.icon, letter: tool.name }, " ", [tool.name.padEnd(20)], [tool.via, "t-dim"]] })) },
@@ -448,19 +511,28 @@ function triptych(files) {
   });
 }
 
-const WHEN_W = 24;
 function workSpec() {
-  const list = content.work || [];
-  const jobs = list.filter((item) => item.kind !== "talk");
-  const out = list.filter((item) => item.kind !== "talk").flatMap((item) => [
-    { segments: [[item.when.padEnd(WHEN_W), "t-dim"], item.url ? [item.title, "", item.url] : [item.title, "t-key"], ...(item.org ? [["  @ " + item.org, "t-dim"]] : []), ...(item.where ? [["  · " + item.where, "t-dim"]] : [])] },
-    { segments: [[" ".repeat(WHEN_W)], [item.desc || ""]], className: "t-hang" },
+  const jobs = (content.work || []).filter((item) => item.kind !== "talk");
+  const orgs = new Set(jobs.map((item) => item.org).filter(Boolean));
+  const out = jobs.flatMap((item) => [
+    { segments: [[item.when || "", "t-when"]], className: "t-job" },
+    { segments: [[item.title || "", "t-role"]] },
+    {
+      segments: [
+        ["@", "t-org"],
+        " ",
+        item.url ? [item.org || "—", "t-org", item.url] : [item.org || "—", "t-org"],
+        ...(item.where ? [["  ·  " + item.where, "t-dim"]] : []),
+      ],
+    },
+    ...paragraphs(item.desc).map((part) => ({ segments: [part], className: "t-prose" })),
+    { segments: [" "] },
   ]);
   return {
     cwd: "~/work",
     branch: null,
     blocks: [
-      { cmd: "fetch work/", out: [fact("entries", jobs.length), fact("programs", jobs.filter((item) => /summer of|google summer/i.test(item.title)).length)] },
+      { cmd: "fetch work/", out: [fact("entries", jobs.length), fact("orgs", orgs.size)] },
       { cmd: "git log --format='%ad  %s' work/", out },
     ],
   };
@@ -502,37 +574,24 @@ function talksSpec() {
 
 function moreSpec() {
   const list = childrenOf("more").map((entry) => entry.data);
-  const stars = list.reduce((sum, project) => sum + (project.stars || 0), 0);
-  const { share, note } = starShare(stars);
-  const out = [
-    fact("stars", stars, ["  ", ...gauge(share / 100, 17 + note.length), ...(note ? [[note, "t-dim"]] : [])]),
-    fact("forks", list.reduce((sum, project) => sum + (project.forks || 0), 0)),
-    { segments: [[pad("since"), "t-key"], month(list.map((project) => project.created).sort()[0]), ["  pushed ", "t-dim"], month(list.map((project) => project.pushed).sort().at(-1))] },
+  const blocks = [
+    { cmd: "ls more/", out: [{ segments: [[`${list.length} older projects`, "t-dim"]] }] },
+    ...list.flatMap((project) => {
+      const out = [
+        { segments: [[project.repo, "md-h"]], className: "t-job" },
+        ...(project.tag ? [{ segments: [[project.tag, "t-dim"]] }] : []),
+        ...paragraphs(project.description).map((part) => ({ segments: [part], className: "t-prose" })),
+        ...bodyParagraphs(project).map((part) => ({ segments: [part], className: "t-prose" })),
+        ...(project.stack?.length ? [{ segments: [[pad("stack"), "t-key"], project.stack.join("  ·  ")] }] : []),
+        linkLine("github", project.github),
+      ].filter(Boolean);
+      return [
+        { cmd: `cat ${project.repo}`, out },
+        { cmd: `ls shots/${project.repo}`, mount: mountPreviews(project) },
+      ];
+    }),
   ];
-  return {
-    cwd: "~/P",
-    branch: null,
-    blocks: [
-      { cmd: "fetch more/", out },
-      {
-        cmd: "git log --graph more/",
-        mount(host) {
-          const cards = list.map((project) => ({ repo: project.repo, slug: project.repo, name: project.repo, description: project.description || "", included: false, palette: [], note: [project.language, project.license].filter(Boolean).join(" · ") }));
-          const archive = createArchive(host, cards, {
-            stats: Object.fromEntries(list.map((project) => [project.repo, { stars: project.stars || 0, forks: project.forks || 0, created: project.created, pushed: project.pushed }])),
-            thumbs: Object.fromEntries(list.map((project) => [project.repo, project.images[0]?.file])),
-            current: lastChild,
-            viewport: buffer,
-            onPick(card) {
-              goTo(entries.find((entry) => entry.id === card.slug));
-            },
-          });
-          if (document.activeElement === buffer) archive.focus();
-          return archive.destroy;
-        },
-      },
-    ],
-  };
+  return { cwd: "~/P", branch: null, blocks };
 }
 
 function textOf(entry) {
@@ -548,10 +607,15 @@ function textOf(entry) {
 function barView(entry) {
   if (entry.kind === "project") {
     const p = entry.data;
-    return [["STARS", fmt(p.stars)], ["FORKS", fmt(p.forks ?? 0)], ["WATCH", fmt(p.watchers ?? 0)]];
+    const shown = (value) => (value === null || value === undefined ? "—" : fmt(value));
+    return [["STARS", shown(p.stars)], ["FORKS", shown(p.forks)], ["WATCH", shown(p.watchers)]];
   }
   if (entry.kind === "themes") return [["THEMES", String(themes.length)], ["BUILT-IN", String(themes.filter((theme) => theme.included).length)]];
-  if (entry.kind === "work") return [["ROLES", String((content.work || []).filter((item) => item.kind !== "talk").length)], ["SINCE", "2021"], ["NOW", "ALBY"]];
+  if (entry.kind === "work") {
+    const roles = (content.work || []).filter((item) => item.kind !== "talk");
+    const years = roles.flatMap((item) => (item.when || "").match(/\d{4}/g) || []).map(Number);
+    return [["ROLES", String(roles.length)], ["SINCE", years.length ? String(Math.min(...years)) : "—"], ["NOW", roles[0]?.org || "—"]];
+  }
   if (entry.kind === "talks") return [["TALKS", String((content.talks || []).length)], ["COUNTRIES", "4"], ["SINCE", "2022"]];
   if (entry.kind === "more") return [["PROJECTS", String(childrenOf("more").length)]];
   if (entry.kind === "stack") return [["LANGS", String(stack.languages.length)], ["TOOLS", String(stack.tools.length)], ["AI", String(stack.ai?.length ?? 0)]];

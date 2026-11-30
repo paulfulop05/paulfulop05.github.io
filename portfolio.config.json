@@ -1,189 +1,147 @@
 {
   "identity": {
-    "name": "Alex Rivera",
-    "barTitle": "ALEX RIVERA",
-    "terminalUser": "alex",
-    "domain": "alexrivera.dev",
-    "tagline": "systems, developer tools, open source.",
-    "github": "alexrivera",
-    "storagePrefix": "portfolio"
+    "name": "Paul Fülöp",
+    "barTitle": "PAUL FÜLÖP",
+    "terminalUser": "paul",
+    "domain": "paulfulop05.github.io",
+    "tagline": "cs student. i like coding.",
+    "github": "paulfulop05",
+    "storagePrefix": "paulfulop"
   },
   "about": {
-    "bio": "Systems and full-stack engineer building developer tools, distributed storage engines, and open-source software.",
-    "extra": "San Francisco · Open Source"
+    "bio": "I am an undergraduate student in Computer Science and Mathematics with a strong interest in technology, problem-solving, and software development. I've built a strong foundation in algorithms, data structures, and analytical thinking, and I enjoy putting these concepts into practice through personal projects.\n\nI have a mild interest in game development, low-level programming in C/C++, and look forward to learning more about artificial intelligence and machine learning as I progress.\n\nOutside my studies, I train consistently as a calisthenics athlete and I also like playing chess, both casually and online. These activities give me a steady, enjoyable balance alongside my academic work.",
+    "extra": "Cluj-Napoca · CS & Mathematics, Babeș-Bolyai University"
   },
   "links": [
     {
       "label": "Email",
-      "url": "mailto:hello@alexrivera.dev"
+      "url": "mailto:paulfulop52@gmail.com"
     },
     {
       "label": "GitHub",
-      "url": "https://github.com/alexrivera"
+      "url": "https://github.com/paulfulop05"
     },
     {
       "label": "LinkedIn",
-      "url": "https://www.linkedin.com/in/alexrivera"
-    },
-    {
-      "label": "X / Twitter",
-      "url": "https://x.com/alexrivera"
-    },
-    {
-      "label": "Blog",
-      "url": "https://alexrivera.dev/blog"
+      "url": "https://www.linkedin.com/in/paul-f%C3%BCl%C3%B6p/"
     }
   ],
   "work": [
     {
-      "when": "06/2024 – present",
-      "title": "Senior Systems Engineer",
-      "org": "CloudScale",
-      "where": "San Francisco · Hybrid",
-      "desc": "Leading the distributed query execution engine and low-latency telemetry pipeline in Rust and Go.",
-      "url": "https://example.com/cloudscale"
+      "when": "2026 – present",
+      "title": "Practice Program",
+      "org": "Cloudflight",
+      "where": "Cluj-Napoca",
+      "desc": "Over three months in Cloudflight’s INTEGRA practice program, I built software inside an agile team. I worked on the backend with Java, Spring Boot, and PostgreSQL, and the frontend in Angular. Along the way, I also learned Docker, Flyway (and why database migrations matter) and got much more comfortable with using Git in a team.",
+      "url": "https://www.cloudflight.io/en/"
     },
     {
-      "when": "03/2022 – 05/2024",
-      "title": "Software Engineer",
-      "org": "DevFlow",
-      "where": "Remote",
-      "desc": "Built CLI developer tooling, local sandbox runtimes, and real-time build log streaming for 50k+ engineers.",
-      "url": "https://example.com/devflow"
+      "when": "10/2024 – 07/2027",
+      "title": "Bachelor's in Computer Science",
+      "org": "UBB FMI",
+      "where": "Cluj-Napoca",
+      "desc": "Studying at Babeș-Bolyai University, Faculty of Mathematics and Computer Science. Coursework covers operating systems, networks, databases, web programming, software engineering, data structures, algorithms, and machine learning.",
+      "url": "https://www.cs.ubbcluj.ro/"
     },
     {
-      "when": "01/2021 – present",
-      "title": "Core Maintainer",
-      "org": "OpenTrace",
-      "where": "Open source",
-      "desc": "Maintaining open-source distributed tracing SDKs and terminal visualization tools.",
-      "url": "https://github.com/alexrivera"
-    },
-    {
-      "when": "05/2020 – 08/2020",
-      "title": "Open Source Fellow",
-      "org": "SystemsLab",
-      "where": "Remote",
-      "desc": "Implemented zero-copy serialization primitives and benchmarked memory-mapped storage formats."
+      "when": "09/2020 – 06/2024",
+      "title": "Computer Science and Mathematics",
+      "org": "CNLR",
+      "where": "Bistrița",
+      "desc": "Studied computer science and mathematics at Colegiul Național Liviu Rebreanu, building a base in C++, C#, .NET, SQL, algorithms, and object-oriented programming.",
+      "url": "https://www.cnlr.ro/"
     }
   ],
   "projects": [
     {
-      "name": "PulseDB",
-      "tag": "Database · Rust",
-      "desc": "An embedded time-series storage engine written in Rust with sub-millisecond range queries and vectorized compression.",
-      "long": "PulseDB is a lightweight embedded time-series database designed for edge telemetry and local developer metrics. It features gorilla-style delta encoding, memory-mapped segment files, and a zero-allocation query iterator.",
-      "githubRepo": "",
-      "shots": [
-        "shots/project-1.svg"
-      ],
-      "stack": [
-        "Rust",
-        "SQLite",
-        "WebAssembly",
-        "TypeScript"
-      ],
-      "url": "https://github.com/alexrivera/pulsedb"
+      "name": "elderyCare",
+      "tag": "Web · TypeScript",
+      "desc": "A healthcare coordination platform that helps elderly people and residential care hospitals communicate more easily. Doctors and administrators can schedule appointments, manage patient records, and monitor health progress in one place.",
+      "long": "elderyCare is a web application for geriatric doctors and residential care teams. Role-based authentication, appointment scheduling, patient records, and health-metric history live in one dashboard. There is no public signup; the platform is meant for managed care teams. The live app is at https://elderycare.vercel.app/. Built with Next.js, React, TypeScript, Tailwind CSS, Prisma, and PostgreSQL.",
+      "githubRepo": "paulfulop05/elderycare",
+      "shots": ["shots/elderycare.png"],
+      "stack": ["Next.js", "React", "TypeScript", "Prisma", "PostgreSQL", "Tailwind CSS"],
+      "url": "https://github.com/paulfulop05/elderycare"
     },
     {
-      "name": "TermFlow",
-      "tag": "CLI · Go",
-      "desc": "A fast terminal multiplexer and task runner with live dependency graphs and structured log filtering.",
-      "long": "TermFlow orchestrates local microservices and build pipelines from a single declarative manifest. It streams colorized output, detects port conflicts automatically, and exports execution timelines.",
-      "githubRepo": "",
-      "shots": [
-        "shots/project-2.svg"
-      ],
-      "stack": [
-        "Go",
-        "Terminal",
-        "Docker",
-        "Linux"
-      ],
-      "url": "https://github.com/alexrivera/termflow"
+      "name": "Eco Rewards",
+      "tag": "Mobile · TypeScript",
+      "desc": "Award-winning hackathon project. A mobile app that uses AI to help you make sustainable fashion choices. Assess clothing quality, donate responsibly, and earn discounts from eco-friendly brands.",
+      "long": "Eco Rewards is a React Native app from the Hermes Hackathon 2025 (4th place, Future in Motion). It assesses clothing quality from photos, suggests responsible donation, and tracks rewards from eco-friendly brands. Built with React Native, Express, Node.js, Firebase, and TypeScript.",
+      "githubRepo": "Alex-Clau/hackathon-hermes",
+      "shots": ["shots/eco-rewards.jpg"],
+      "stack": ["React Native", "Express", "Node.js", "Firebase", "TypeScript"],
+      "url": "https://github.com/Alex-Clau/hackathon-hermes"
     },
     {
-      "name": "TraceKit",
-      "tag": "Observability · TypeScript",
-      "desc": "Zero-overhead OpenTelemetry trace viewer that runs entirely in the browser from JSONL trace dumps.",
-      "long": "TraceKit lets engineers inspect distributed traces locally without spinning up heavy observability backends. Drop a trace file into the browser and inspect flamegraphs, critical paths, and span attributes.",
-      "githubRepo": "",
-      "shots": [],
-      "stack": [
-        "TypeScript",
-        "React",
-        "Canvas",
-        "OpenTelemetry"
-      ],
-      "url": "https://github.com/alexrivera/tracekit"
+      "name": "Toy Language Interpreter",
+      "tag": "Interpreter · Java",
+      "desc": "A multi-threaded toy programming language interpreter with a JavaFX GUI, built as part of the Advanced Programming Methods course at UBB. Supports a custom imperative language with types, expressions, concurrency primitives, file I/O, and garbage collection.",
+      "long": "A Java interpreter for a custom imperative language, structured with MVC. The language has int, bool, string, and Ref types, loops, heap operations, file I/O, and concurrency (fork, locks, semaphores, barriers, latches). A static type checker runs first, then mark-and-sweep garbage collection after every step. The JavaFX GUI shows the execution stack, symbol table, heap, file table, and synchronization tables, with one-step and run-all modes.",
+      "githubRepo": "paulfulop05/Toy_Language_Interpreter",
+      "shots": ["shots/tli.png"],
+      "stack": ["Java", "JavaFX", "MVC"],
+      "stars": 2,
+      "url": "https://github.com/paulfulop05/Toy_Language_Interpreter"
     },
     {
-      "name": "SchemaSync",
-      "tag": "Tooling · Python",
-      "desc": "Automated database migration validator that catches breaking schema changes and missing indexes in CI.",
-      "long": "SchemaSync parses SQL and ORM migrations in pull requests, simulates lock contention against production table statistics, and posts actionable safety reports.",
-      "githubRepo": "",
-      "shots": [],
-      "stack": [
-        "Python",
-        "PostgreSQL",
-        "GitHub Actions"
-      ],
-      "url": "https://github.com/alexrivera/schemasync"
+      "name": "Chess Game",
+      "tag": "Game · C#",
+      "desc": "A simple chess game with an appealing GUI and sound effects, made with C# and the .NET framework.",
+      "long": "A chess game with a graphical board and sound effects, inspired by Lichess. Piece movement is modeled with object-oriented types on top of Windows Forms and the .NET framework, including move validation and check detection.",
+      "githubRepo": "paulfulop05/Chess-Game",
+      "shots": ["shots/chess.png"],
+      "stack": ["C#", ".NET"],
+      "stars": 1,
+      "url": "https://github.com/paulfulop05/Chess-Game"
     },
     {
-      "name": "MiniKV",
-      "tag": "Storage · C",
-      "desc": "A minimal Raft-backed key-value store built to explore consensus algorithms and deterministic simulation testing.",
-      "long": "MiniKV implements leader election, log replication, and snapshot compaction in under 2,000 lines of C with a deterministic network simulator.",
-      "githubRepo": "",
+      "name": "psh",
+      "tag": "Shell · C",
+      "desc": "A minimal shell written in C for Windows. Runs external programs and supports a small set of built-in commands like cd, help, and exit.",
+      "long": "An interactive Windows shell in C. It reads a line, tokenizes it, runs built-in commands (cd, help, exit) directly, and launches everything else with the Win32 CreateProcess API, then waits for the child process to finish.",
+      "githubRepo": "paulfulop05/psh",
       "more": true,
-      "shots": [],
-      "stack": [
-        "C",
-        "Networking",
-        "Raft"
-      ],
-      "url": "https://github.com/alexrivera/minikv"
+      "shots": ["shots/psh.png"],
+      "stack": ["C"],
+      "stars": 1,
+      "url": "https://github.com/paulfulop05/psh"
     },
     {
-      "name": "Dotfiles",
-      "tag": "Config · Neovim",
-      "desc": "Modular Neovim, Fish shell, and tmux configuration tuned for fast keyboard-driven development.",
-      "long": "Cross-platform terminal environment with custom Lua plugins, minimal LSP setup, and synchronized color palettes.",
-      "githubRepo": "",
+      "name": "Obstruction Game",
+      "tag": "Game · Python",
+      "desc": "A board-game implementation of Obstruction in Python, with a pygame UI and a terminal mode.",
+      "long": "Obstruction with both a pygame interface and a terminal fallback. You can play against an AI that blocks moves, with move highlighting and shared game rules behind both interfaces.",
+      "githubRepo": "paulfulop05/Obstruction-Game",
       "more": true,
-      "shots": [],
-      "stack": [
-        "Lua",
-        "Neovim",
-        "Shell"
-      ],
-      "url": "https://github.com/alexrivera/dotfiles"
+      "shots": ["shots/obstruction.png"],
+      "stack": ["Python", "pygame"],
+      "url": "https://github.com/paulfulop05/Obstruction-Game"
+    },
+    {
+      "name": "Snake Game",
+      "tag": "Game · C++",
+      "desc": "Simple snake game with a GUI, made in Qt Creator using C++.",
+      "long": "A classic snake game rendered with Qt. Movement, scoring, and collision run on a Qt timer, with keyboard controls and a small graphical board.",
+      "githubRepo": "paulfulop05/QT-Snake-Game",
+      "more": true,
+      "shots": ["shots/snake.png"],
+      "stack": ["C++", "Qt"],
+      "url": "https://paulfulop05.github.io/projects/snake"
+    },
+    {
+      "name": "Lee's Algorithm",
+      "tag": "Visualization · C#",
+      "desc": "An illustration of how Lee's pathfinding algorithm works, written in C#.",
+      "long": "A Windows Forms visualization of Lee's algorithm. Place obstacles on a grid and watch the breadth-first wave expand, then the shortest path get traced back.",
+      "githubRepo": "paulfulop05/Lee-s-algorithm-illustration",
+      "more": true,
+      "shots": ["shots/lee.png"],
+      "stack": ["C#", ".NET"],
+      "url": "https://paulfulop05.github.io/projects/lee"
     }
   ],
-  "talks": [
-    {
-      "name": "Systems Conf",
-      "place": "San Francisco, USA",
-      "when": "Oct 2025",
-      "lat": 37.77,
-      "lon": -122.41,
-      "desc": "Building deterministic simulation harnesses for storage engines — catching race conditions before production.",
-      "url": "https://example.com/talk-1",
-      "photos": []
-    },
-    {
-      "name": "Open Source Summit",
-      "place": "London, UK",
-      "when": "May 2024",
-      "lat": 51.51,
-      "lon": -0.13,
-      "desc": "Designing zero-dependency developer tools that run fast on every platform.",
-      "url": "https://example.com/talk-2",
-      "photos": []
-    }
-  ],
+  "talks": [],
   "wallRepos": [],
   "siteStack": [
     {

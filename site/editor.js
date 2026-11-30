@@ -1,7 +1,7 @@
 import { createArchive } from "./archive.js";
 import { createWatch } from "./watch.js";
 import { createBar } from "./bar.js";
-import { createWheel } from "./wheel.js";
+import { createTree } from "./tree.js";
 import { createTerminal } from "./terminal.js";
 import { createBlueprint } from "./blueprint.js";
 import { createTips } from "./tip.js";
@@ -21,7 +21,7 @@ const narrow = matchMedia("(max-width: 700px)");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const editor = $(".editor");
-const wheelHost = $(".wheel");
+const treeHost = $(".tree");
 const buffer = $(".buffer");
 const winbar = $(".winbar");
 const tabline = $(".tabline");
@@ -39,6 +39,16 @@ const [content, themeData, snapshot, stack, months] = await Promise.all([load("c
 const themes = themeData.themes;
 const palettes = new Map(content.palettes.map((theme) => [key(theme.name), theme]));
 const days = snapshot.contributions.days;
+const stackIcons = new Map();
+for (const item of [...(stack?.languages || []), ...(stack?.frameworks || []), ...(stack?.tools || []), ...(stack?.ai || []), ...(stack?.site || [])]) {
+  if (item.icon) stackIcons.set(item.name, item.icon);
+}
+const stackSegments = (names) => names.flatMap((name, index) => [
+  ...(index ? ["  ·  "] : [" "]),
+  { icon: stackIcons.get(name), letter: name },
+  " ",
+  name,
+]);
 
 const fileLabel = (image, index) => {
   const base = image.source.split("/").pop().split("?")[0];
@@ -87,7 +97,7 @@ let typingToken = 0;
 let clearTimer = 0;
 let command = null;
 let watch = null;
-let wheel = null;
+let tree = null;
 let hero = null;
 let typingBar = false;
 let typingTerm = false;
@@ -120,7 +130,6 @@ function applyTheme(name, remember = false) {
   currentTheme = key(name);
   hero?.recolor?.();
   watch?.recolor();
-  wheel?.recolor();
   bar?.recolor();
   if (remember) {
     try {
@@ -139,6 +148,27 @@ const about = (() => {
 
 const MORE = new Set(content.more || []);
 const OMARCHY = new Set();
+const FRAMEWORK_NAMES = new Set([".NET", "Express", "JavaFX", "Next.js", "Qt", "React", "React Native"]);
+const STACK_CONCEPTS = [
+  "Object-Oriented Programming",
+  "Data Structures",
+  "Algorithms",
+  "Design Patterns",
+  "Software Engineering Principles",
+  "Operating Systems",
+  "REST API",
+  "Git",
+  "Agile",
+  "MVC",
+];
+function stackGroups() {
+  const languageNames = new Set(stack.languages.map((language) => language.name));
+  const frameworks = stack.frameworks || stack.tools.filter((item) => FRAMEWORK_NAMES.has(item.name));
+  const tools = stack.frameworks
+    ? stack.tools
+    : stack.tools.filter((item) => !languageNames.has(item.name) && !FRAMEWORK_NAMES.has(item.name) && item.name !== "MVC");
+  return { languages: stack.languages, frameworks, tools, concepts: stack.concepts || STACK_CONCEPTS };
+}
 const projectEntries = content.projects.map((project) => ({ id: project.repo, label: project.repo, kind: "project", data: project, parent: MORE.has(project.repo) ? "more" : OMARCHY.has(project.repo) ? "omarchy" : null }));
 const children = projectEntries.filter((entry) => entry.parent);
 const childrenOf = (id) => children.filter((entry) => entry.parent === id);
@@ -152,9 +182,23 @@ const entries = [
   { id: "themes", label: "themes/", kind: "themes", tile: "themes" },
   ...children,
 ];
-const items = entries.filter((entry) => !entry.parent).map((entry) =>
-  entry.kind === "project" ? { entry, label: entry.label, src: entry.data.images[0]?.file, pushed: entry.data.pushed } : { entry, label: entry.label, tile: entry.tile },
-);
+const entryOf = (kind) => entries.find((entry) => entry.kind === kind);
+const treeNodes = [
+  { label: "whoami.md", entry: entryOf("about") },
+  {
+    label: "projects",
+    expanded: true,
+    children: [
+      { label: "featured", expanded: true, children: projectEntries.filter((entry) => !entry.parent).map((entry) => ({ label: `${entry.label}.md`, entry })) },
+      ...(childrenOf("more").length
+        ? [{ label: "more", children: [{ label: "index.md", entry: entryOf("more") }, ...childrenOf("more").map((entry) => ({ label: `${entry.label}.md`, entry }))] }]
+        : []),
+    ],
+  },
+  { label: "work.md", entry: entryOf("work") },
+  ...(stack ? [{ label: "stack.md", entry: entryOf("stack") }] : []),
+  { label: "themes.md", entry: entryOf("themes") },
+];
 
 const bar = createBar(barHost);
 let seenAt = 0;
@@ -182,8 +226,8 @@ function markSeen() {
 document.addEventListener("visibilitychange", loadSeen);
 loadSeen();
 markSeen();
-const KEYS = { wide: "↑↓ project · ←→ shot · ↩ enter · : cmd", touch: "swipe the wheel · tap to open", closed: "tap ~/Projects ↓ to browse" };
-const paintKeys = () => bar.setKeys(narrow.matches ? (editor.classList.contains("is-tree-open") ? KEYS.touch : KEYS.closed) : matchMedia("(pointer: fine)").matches ? KEYS.wide : KEYS.touch);
+const KEYS = { wide: "j/k files · ↩ open · : cmd", touch: "tap a file to open", closed: "tap ~/Projects ↓ to browse" };
+const paintKeys = () => bar.setKeys(narrow.matches ? (editor.classList.contains("is-tree-open") ? KEYS.touch : KEYS.closed) : KEYS.wide);
 paintKeys();
 
 function paintTyping() {
@@ -368,7 +412,7 @@ function projectSpec(project) {
     ...prose,
     ...more,
     { segments: [" "] },
-    ...(project.stack?.length ? [{ segments: [[pad("stack"), "t-key"], project.stack.join("  ·  ")] }] : []),
+    ...(project.stack?.length ? [{ segments: [[pad("stack"), "t-key"], ...stackSegments(project.stack)] }] : []),
     linkLine("github", project.github),
     ...(project.url && project.url !== project.github ? [linkLine("live", project.url)] : []),
     ...(known(project.stars) ? [fact("stars", project.stars, ["  ", ...gauge(share / 100, 17 + note.length), ...(note ? [[note, "t-dim"]] : [])])] : []),
@@ -428,9 +472,10 @@ function aboutSpec() {
 
 function stackSpec() {
   const cols = narrow.matches ? 2 : 3;
+  const groups = stackGroups();
   const unit = (l) => ` repo${l.repos === 1 ? "" : "s"}`;
-  const used = Math.max(0, ...stack.languages.map((l) => 3 + Math.max(11, l.name.length) + 4 + unit(l).length));
-  const lang = stack.languages.map((l) => ({ segments: [{ icon: l.icon, letter: l.name }, " ", [l.name.padEnd(11), "md-code"], ...gauge(l.repos / stack.repos, used), [String(l.repos).padStart(4), "md-num"], [unit(l), "t-dim"]] }));
+  const used = Math.max(0, ...groups.languages.map((l) => 3 + Math.max(11, l.name.length) + 4 + unit(l).length));
+  const lang = groups.languages.map((l) => ({ segments: [{ icon: l.icon, letter: l.name }, " ", [l.name.padEnd(11), "md-code"], ...gauge(l.repos / stack.repos, used), [String(l.repos).padStart(4), "md-num"], [unit(l), "t-dim"]] }));
   const grid = (list, width) => {
     const rows = [];
     for (let k = 0; k < list.length; k += cols) {
@@ -445,10 +490,9 @@ function stackSpec() {
     branch: null,
     blocks: [
       { cmd: "stack --languages", out: lang },
-      {
-        cmd: "stack --tools",
-        out: grid(stack.tools, 12),
-      },
+      { cmd: "stack --frameworks", out: grid(groups.frameworks, 12) },
+      { cmd: "stack --tools", out: grid(groups.tools, 12) },
+      { cmd: "stack --concepts", out: groups.concepts.map((name) => ({ segments: [[name, "md-code"]] })) },
       ...(stack.ai?.length ? [{ cmd: "stack --ai-tools", out: [...grid(stack.ai, 12), { segments: ["listed by the owner"], className: "t-dim" }] }] : []),
       { cmd: "stack --site", out: stack.site.map((tool) => ({ segments: [{ icon: tool.icon, letter: tool.name }, " ", [tool.name.padEnd(20)], [tool.via, "t-dim"]] })) },
       calendarBlock(),
@@ -482,33 +526,6 @@ function themesSpec() {
       },
     ],
   };
-}
-
-function triptych(files) {
-  const loaded = files.map(
-    (file) =>
-      new Promise((resolve, reject) => {
-        const img = new Image();
-        img.onload = () => resolve(img);
-        img.onerror = reject;
-        img.src = file;
-      }),
-  );
-  return Promise.all(loaded).then((images) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 300;
-    canvas.height = 188;
-    const g = canvas.getContext("2d");
-    const gap = 4;
-    const w = (canvas.width - gap * (images.length - 1)) / images.length;
-    images.forEach((img, k) => {
-      const scale = Math.max(w / img.naturalWidth, canvas.height / img.naturalHeight);
-      const sw = w / scale;
-      const sh = canvas.height / scale;
-      g.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, k * (w + gap), 0, w, canvas.height);
-    });
-    return canvas.toDataURL("image/png");
-  });
 }
 
 function workSpec() {
@@ -582,7 +599,7 @@ function moreSpec() {
         ...(project.tag ? [{ segments: [[project.tag, "t-dim"]] }] : []),
         ...paragraphs(project.description).map((part) => ({ segments: [part], className: "t-prose" })),
         ...bodyParagraphs(project).map((part) => ({ segments: [part], className: "t-prose" })),
-        ...(project.stack?.length ? [{ segments: [[pad("stack"), "t-key"], project.stack.join("  ·  ")] }] : []),
+        ...(project.stack?.length ? [{ segments: [[pad("stack"), "t-key"], ...stackSegments(project.stack)] }] : []),
         linkLine("github", project.github),
       ].filter(Boolean);
       return [
@@ -601,7 +618,8 @@ function textOf(entry) {
   if (entry.kind === "project") return [entry.data.repo, entry.data.description, entry.data.language, entry.data.lines.join(" ")].join(" ");
   if (entry.kind === "about") return content.about.lines.join(" ");
   if (entry.kind === "themes") return themes.map((theme) => `${theme.name} ${theme.description}`).join(" ");
-  return [...stack.languages, ...stack.tools, ...(stack.ai || []), ...stack.site].map((item) => item.name).join(" ");
+  const groups = stackGroups();
+  return [...groups.languages, ...groups.frameworks, ...groups.tools, ...(stack.ai || []), ...stack.site, ...groups.concepts.map((name) => ({ name }))].map((item) => item.name).join(" ");
 }
 
 function barView(entry) {
@@ -618,7 +636,10 @@ function barView(entry) {
   }
   if (entry.kind === "talks") return [["TALKS", String((content.talks || []).length)], ["COUNTRIES", "4"], ["SINCE", "2022"]];
   if (entry.kind === "more") return [["PROJECTS", String(childrenOf("more").length)]];
-  if (entry.kind === "stack") return [["LANGS", String(stack.languages.length)], ["TOOLS", String(stack.tools.length)], ["AI", String(stack.ai?.length ?? 0)]];
+  if (entry.kind === "stack") {
+    const groups = stackGroups();
+    return [["LANGS", String(groups.languages.length)], ["FRAMEWORKS", String(groups.frameworks.length)], ["TOOLS", String(groups.tools.length)], ["CONCEPTS", String(groups.concepts.length)]];
+  }
   return [["REPOS", fmt(snapshot.stars.repositoryCount)], ["STARS", fmt(snapshot.stars.total)], ["FOLLOWERS", fmt(snapshot.followers)]];
 }
 
@@ -628,7 +649,6 @@ function open(entry) {
   cleanup = null;
   hero = null;
   openEntry = entry;
-  if (entry.parent) lastChild = entry.id;
   history.replaceState(null, "", `#${entry.id}`);
   buffer.scrollTop = 0;
   buffer.dataset.kind = entry.kind;
@@ -684,7 +704,6 @@ function openDrawer() {
   tabline.setAttribute("aria-expanded", "true");
   tabToggle.textContent = "↑";
   paintKeys();
-  requestAnimationFrame(() => wheel?.layout());
 }
 
 function closeDrawer() {
@@ -731,16 +750,9 @@ function findEntry(name) {
   return entries.find((entry) => key(entry.id) === wanted || key(entry.label) === wanted);
 }
 
-let child = null;
-let lastChild = "";
 function goTo(entry) {
-  const parent = entries.find((candidate) => candidate.id === entry.parent);
-  const k = items.findIndex((item) => item.entry === (parent || entry));
-  if (k < 0) return;
-  child = parent ? entry : null;
-  wheel.select(k);
-  wheel.commitNow();
-  child = null;
+  if (!entry) return;
+  tree.selectEntry(entry);
   open(entry);
 }
 
@@ -844,7 +856,7 @@ document.addEventListener("keydown", (event) => {
   const inBuffer = target && (target === buffer || buffer.contains(target));
   if (event.key === "Tab" && !event.shiftKey) {
     event.preventDefault();
-    if (inBuffer) wheel.focus();
+    if (inBuffer) tree.focus();
     else buffer.focus({ preventScroll: true });
     return;
   }
@@ -861,16 +873,16 @@ document.addEventListener("keydown", (event) => {
       terminal.step(event.key === "ArrowRight" ? 1 : -1);
     } else if (event.key === " " && !target.closest("button, a") && terminal.toggle()) event.preventDefault();
     else if (event.key === "Enter" && !target.closest("button, a") && terminal.zoom()) event.preventDefault();
-    else if (event.key === "h" || event.key === "Escape") wheel.focus();
+    else if (event.key === "h" || event.key === "Escape") tree.focus();
     return;
   }
-  if (target?.closest("a, button:not(.wheel-item)") && event.key === "Enter") return;
+  if (target?.closest("a, button:not(.tree-row)") && event.key === "Enter") return;
   if (event.key === "j" || event.key === "ArrowDown") {
     event.preventDefault();
-    wheel.step(1);
+    tree.step(1);
   } else if (event.key === "k" || event.key === "ArrowUp") {
     event.preventDefault();
-    wheel.step(-1);
+    tree.step(-1);
   } else if (event.key === "l" || event.key === "ArrowRight") {
     event.preventDefault();
     terminal.step(1);
@@ -879,9 +891,7 @@ document.addEventListener("keydown", (event) => {
     terminal.step(-1);
   } else if (event.key === "Enter") {
     event.preventDefault();
-    wheel.commitNow();
-    const { item } = wheel.current();
-    if (openEntry?.parent === item.entry.id) open(item.entry);
+    if (!tree.activate()) return;
     if (openEntry?.kind === "more" || openEntry?.kind === "talks") (buffer.querySelector(".arc-card") || buffer).focus({ preventScroll: true });
     else if (openEntry?.kind !== "themes") buffer.focus({ preventScroll: true });
     closeDrawer();
@@ -927,44 +937,17 @@ try {
 applyTheme(saved && palettes.has(saved) ? saved : DEFAULT_THEME);
 
 const initialEntry = entries.find((entry) => entry.id === decodeURIComponent(location.hash.slice(1))) || entries[0];
-const initialItem = entries.find((entry) => entry.id === initialEntry.parent) || initialEntry;
-wheel = createWheel(wheelHost, {
-  items,
-  days,
-  palettes: content.palettes,
-  stack,
-  initial: Math.max(0, items.findIndex((item) => item.entry === initialItem)),
-  onChange(item) {
-    tabFile.textContent = `/${item.entry.kind === "project" ? item.entry.id : item.label}`;
-  },
-  onCommit(item) {
+tree = createTree(treeHost, {
+  nodes: treeNodes,
+  initial: initialEntry,
+  onSelect(entry) {
     if (!booted) return;
-    open(child?.parent === item.entry.id ? child : item.entry);
-    const center = wheel.centerOf();
-    if (center) watch?.focus(center.x, center.y);
-  },
-  onPick(item) {
-    if (openEntry?.parent === item.entry.id) open(item.entry);
-    if (!narrow.matches) return;
-    setTimeout(() => {
-      wheel.commitNow();
-      closeDrawer();
-    }, reduced.matches ? 0 : 170);
+    open(entry);
+    if (narrow.matches) closeDrawer();
   },
 });
-const moreAt = items.findIndex((item) => item.entry.kind === "more");
-if (moreAt >= 0)
-  triptych(childrenOf("more").map((entry) => entry.data.images[0]?.file).filter(Boolean))
-    .then((src) => wheel.setSrc(moreAt, src))
-    .catch(() => {});
 if (!reduced.matches) await typeCmd(":e ~/Projects", 18);
-wheelHost.classList.add("is-in");
-wheel.form();
+treeHost.classList.add("is-in");
 booted = true;
-child = initialEntry.parent ? initialEntry : null;
-wheel.commitNow();
-child = null;
-if (!openEntry) {
-  const { item } = wheel.current();
-  open(item.entry);
-}
+tree.selectEntry(initialEntry);
+open(initialEntry);

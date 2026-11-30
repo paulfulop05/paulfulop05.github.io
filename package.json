@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "scripts": {
+    "sync:icons": "node scripts/sync-icons.mjs"
+  },
+  "devDependencies": {
+    "lucide-static": "1.84.0"
+  }
+}

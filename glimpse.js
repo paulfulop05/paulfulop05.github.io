@@ -7,9 +7,8 @@ const cellX = (c) => Math.round(c * CELL_W);
 const TILE_COLS = 40;
 const TILE_ROWS = 13;
 const SEED_MS = 280;
-const FACE_HOLD_MS = 6000;
 const TEMPO = 0.5;
-const CYCLE = { first: [700, 1100], gap: [1000, 1000], pause: [1000, 1000], retry: 4000, restart: 7000, touchRestart: 3000 };
+const CYCLE = { first: [700, 1100], pause: [1000, 1000], retry: 4000, restart: 7000, touchRestart: 3000 };
 let INK = "235, 230, 219";
 let BG = "#050505";
 const GLYPHS = "░▒▓/\\<>+=*#%&@$0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -17,13 +16,7 @@ const TICK_MS = 50;
 const VANISH = [8, 28];
 const EDIT_ALPHA = 0.95;
 const MESSAGE_ALPHA = 0.97;
-const MESSAGES = [
-  ["i build", "the things", "i want to use."],
-  ["and make them", "feel like somewhere", "i want to be."],
-];
-const MSG_MX = 6;
-const MSG_MY = 6;
-const MSG_MY_FACE = 11;
+const MESSAGE = ["i build", "the things", "i want to use."];
 const NEAR_KEYS = { ";": ":", ":": ";", "(": "[", ")": "]", "[": "(", "]": ")", "{": "[", "}": "]", "=": "-", "-": "=", ".": ",", ",": ".", '"': "'", "'": '"', "<": ",", ">": ".", "_": "-", "/": "?", "+": "=", "*": "8", "&": "7", "!": "1", "?": "/" };
 const KEY_ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm", "1234567890"];
 const GUTTER = 5;
@@ -34,19 +27,17 @@ const COMMENT = { qml: "//", js: "//", c: "//", lua: "--", ruby: "#", shell: "#"
 const MONO = { name: "", accent: "#ebe6db", bg: "#050505", fg: "#ebe6db", kinds: { keyword: "#ebe6db", string: "#ebe6db", number: "#ebe6db", function: "#ebe6db", type: "#ebe6db", comment: "#ebe6db", text: "#ebe6db" } };
 const NOTE_TEXT = "// cs student. i like coding.";
 const touchMode = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
-// Bump when face.webm / face.mp4 / face-track.json / wall.json change. These files are fetched by script, and browsers can keep old copies of
-// script-initiated fetches even through a hard refresh; a new ?v= makes the old cache entries unreachable.
-const ASSET_V = "20261123-orig-face";
-const FACE_FONT_PX = 5.5;
+// Bump when wall.json or wall.txt changes; browsers may keep fetched copies after a hard refresh.
+const WALL_ASSET_V = "20261123-wall";
+const EYE_GLYPH_PX = 5.5;
 const EM_TOP = 1025 / 1300;
 const GLYPH_Y = 1 + FONT_PX * EM_TOP;
-const FACE_TONE = { floor: 0.06, range: 0.84, gamma: 1.3, bold: 0.55, base: 0.03 };
 const EYE = { upper: 0.47, lower: 0.37, iris: 0.33, reach: 0.5, rise: 0.14 };
 const IRIS_ZOOM = { response: 0.8, near: 0.92, far: 1.15, span: 2000, locked: 0.9, pulse: 1.12, pulseMs: 320 };
 const DEFAULT_THEME = "blackmoney";
 const FROST = { blur: 1.6, tint: 0.85, ms: 250 };
-const FINE_W = FACE_FONT_PX * 0.6;
-const FINE_H = FACE_FONT_PX * 1.08;
+const EYE_GLYPH_W = EYE_GLYPH_PX * 0.6;
+const EYE_GLYPH_H = EYE_GLYPH_PX * 1.08;
 const EYE_TONE = { floor: 0.04, range: 0.9, gamma: 1.2, base: 0.05, bold: 0.55 };
 const KEY_EDGE = 18;
 const KEY_SCALES = [1, 0.9, 0.8, 0.7, 0.62];
@@ -101,7 +92,6 @@ const HAND_LINKS = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 
 
 const wallCanvas = document.querySelector(".wall");
 const tileCanvas = document.querySelector(".tile");
-const machineCanvas = document.querySelector(".machine");
 const zoneNodes = [".brand", ".switch", ".enter", ".note", ".theme-key"].map((selector) => document.querySelector(selector));
 const enterLink = document.querySelector(".enter");
 const themeKey = document.querySelector(".theme-key");
@@ -118,7 +108,6 @@ const random = rng(Date.now() % 100000);
 
 let text = "";
 let codeText = "";
-let codeKinds = [];
 let visit = null;
 let hover = null;
 let hoverTimer = 0;
@@ -126,13 +115,10 @@ let dwellTimer = 0;
 let leaving = false;
 let dive = null;
 let wall = null;
-let face = null;
 let tile = null;
 let frame = 0;
 let message = null;
-let block = null;
-let blockFrame = 0;
-const director = { token: 0, timer: 0, hush: false };
+const director = { token: 0, timer: 0 };
 const boot = { active: false, token: 0 };
 let eyeRestUntil = 0;
 let object = null;
@@ -179,7 +165,7 @@ function zones() {
 
 function measureUnruly(context) {
   const found = new Set();
-  for (const ch of new Set([...text, ...GLYPHS, ...MESSAGES.flat().join(""), ...OBJECT_GLYPHS, "│"])) {
+  for (const ch of new Set([...text, ...GLYPHS, ...MESSAGE.join(""), ...OBJECT_GLYPHS, "│"])) {
     if (ch.trim() === "") continue;
     const m = context.measureText(ch);
     if (GLYPH_Y - m.actualBoundingBoxAscent < 0 || GLYPH_Y + m.actualBoundingBoxDescent > CELL_H || m.actualBoundingBoxLeft > 0.5 || m.actualBoundingBoxRight > CELL_W + 0.5) found.add(ch);
@@ -804,7 +790,6 @@ function busyRows() {
     const said = screenRow(row);
     if (said >= 0) rows.add(said);
   }
-  if (block) span(block.at.row, block.at.rows);
   if (object) span(object.r0, object.h);
   if (tile) {
     span(tile.row, tile.rows);
@@ -830,25 +815,6 @@ function drawGlyph(context, c, r, ch, alpha, tint = INK) {
   context.restore();
 }
 
-function blockRadii() {
-  const grow = clamp(block.grow.value, 0, 1);
-  const { at } = block;
-  return [(at.w / 2) * grow ** 0.45, (at.h / 2) * grow ** 1.6];
-}
-
-function blockCenter() {
-  const { at } = block;
-  return [at.x + at.w / 2, (at.seed + 0.5) * CELL_H];
-}
-
-function holeAt(x, y) {
-  if (!block || block.grow.value <= 0.001) return 0;
-  const [rx, ry] = blockRadii();
-  const [ox, oy] = blockCenter();
-  const d = Math.hypot((x - ox) / rx, (y - oy) / ry);
-  return clamp((1 - d) / 0.32, 0, 1);
-}
-
 function inObject(c, r) {
   return Boolean(object) && r >= object.r0 && r < object.r0 + object.h && c >= object.c0 && c < object.c0 + object.w;
 }
@@ -856,7 +822,7 @@ function inObject(c, r) {
 function lit(c, r) {
   if (hover && hover.r === r && c >= hover.pane.c0 && c < hover.pane.codeC1 && !inObject(c, r)) return true;
   if (tile?.state === "seed" && r === tile.line && c >= tile.col && c < tile.col + TILE_COLS) return true;
-  return Boolean(block) && block.phase === "seed" && r === block.at.seed && c >= block.at.col && c < block.at.col + block.at.cols;
+  return false;
 }
 
 function bars() {
@@ -864,7 +830,6 @@ function bars() {
   if (picker?.at && picker.items.length) list.push([picker.at.r0 + 3 + picker.index - picker.top, picker.at.c0 + 1, picker.at.c0 + picker.at.W - 1]);
   if (hover && !(object && object.pane === hover.pane && hover.r >= object.r0 && hover.r < object.r0 + object.h)) list.push([hover.r, hover.pane.c0, hover.pane.codeC1]);
   if (tile?.state === "seed") list.push([tile.line, tile.col, tile.col + TILE_COLS]);
-  if (block?.phase === "seed") list.push([block.at.seed, block.at.col, block.at.col + block.at.cols]);
   return list;
 }
 
@@ -898,7 +863,7 @@ function fadeTick() {
 
 function drawCell(context, c, r) {
   const i = r * wall.cols + c;
-  const dim = (block ? 1 - 0.92 * holeAt(cellX(c) + CELL_W / 2, r * CELL_H + CELL_H / 2) : 1) * wall.fade[r];
+  const dim = wall.fade[r];
   if (dim <= 0.004) return;
   const entry = flux.cells.get(i);
   if (entry) {
@@ -1591,13 +1556,13 @@ function tidyGhost(token) {
 async function runCycle() {
   director.timer = 0;
   if (leaving) return;
-  if (!calmNow() || block || ghost.act || tile?.hold || (message && !message.done)) {
+  if (!calmNow() || ghost.act || tile?.hold || (message && !message.done)) {
     scheduleCycle(2000);
     return;
   }
   const token = ++director.token;
   const alive = () => token === director.token && !leaving;
-  const ok = (await workAct(alive)) && (await sayAct(alive)) && (await faceAct(alive));
+  const ok = (await workAct(alive)) && (await sayAct(alive));
   if (alive()) scheduleCycle(ok ? between(...CYCLE.pause) : CYCLE.retry);
 }
 
@@ -1618,440 +1583,26 @@ async function workAct(alive) {
 
 async function sayAct(alive) {
   const token = ghost.token;
-  await ghostComment(MESSAGES[0].join(" "), token);
+  await ghostComment(MESSAGE.join(" "), token);
   tidyGhost(token);
   return alive() && Boolean(message?.done);
 }
 
-async function faceAct(alive) {
-  if (!face) return true;
-  director.hush = true;
-  if (tile && !tile.leaving) close(performance.now());
-  await sleep(between(...CYCLE.gap));
-  const token = ghost.token;
-  if (alive()) {
-    await ghostUndo(token);
-    tidyGhost(token);
-  }
-  if (tile && alive()) await until(() => !tile, alive, 1500);
-  let at = null;
-  for (let attempt = 0; attempt < 8 && !at && alive(); attempt++) {
-    at = calmNow() ? planFace() : null;
-    if (!at) await sleep(1200);
-  }
-  const started = Boolean(at) && (await runCommand("./face --track", alive)) && startBlock(at);
-  director.hush = false;
-  if (!started) return false;
-  if (!(await until(() => !block, alive, 30000))) return false;
-  const next = ghost.token;
-  await ghostComment(MESSAGES[1].join(" "), next);
-  tidyGhost(next);
-  return alive() && Boolean(message?.done);
-}
-
-function layoutMessage(lines) {
-  let dx = 0;
-  const placed = lines.map((line, k) => {
-    const item = { dx, dy: k, text: line };
-    dx += line.lastIndexOf(" ") + 1;
-    return item;
-  });
-  return { lines: placed, width: Math.max(...placed.map((line) => line.dx + line.text.length)) + 2, height: lines.length };
-}
-
-function chooseBlock(layout, my) {
-  const mx = Math.min(MSG_MX, Math.floor((wall.span[1] - wall.span[0] - 4 - layout.width) / 2));
-  if (mx < 2) return null;
-  let cols = layout.width + 2 * mx;
-  let rows = layout.height + 2 * my;
-  const fig = face?.track?.mode === "body" ? face.track : null;
-  if (fig) {
-    rows = clamp(wall.band[1] - wall.band[0] - 4, 16, 44); // must fit inside the faded-in code band above the keyboard
-    cols = Math.ceil((rows * CELL_H * fig.aspect) / CELL_W) + 4;
-  }
-  const minCol = wall.span[0] + 2;
-  const maxCol = wall.span[1] - cols - 2;
-  const maxRow = wall.rows - rows - 2;
-  if (maxCol < minCol || maxRow < 2) return null;
-  const height = rows * CELL_H;
-  const busy = busyRows();
-  let best = null;
-  for (let attempt = 0; attempt < 240; attempt++) {
-    const col = minCol + Math.floor(random() * (maxCol - minCol + 1));
-    const row = 2 + Math.floor(random() * (maxRow - 1));
-    const seed = row + Math.floor(rows / 2);
-    let filled = 0;
-    for (let c = col; c < col + cols; c++) if (wall.chars[seed * wall.cols + c] !== " ") filled++;
-    if (filled < cols * 0.5) continue;
-    if (keyboard?.fits && row + rows >= keyboard.topRow) continue;
-    if (wall.fade[seed] < 0.8 || wall.fade[row] < 0.5 || wall.fade[row + rows - 1] < 0.5) continue;
-    const x = cellX(col);
-    const width = cellX(col + cols) - x;
-    const y = row * CELL_H;
-    if (wall.blocked.some((z) => x + width > z.x0 - 16 && x < z.x1 + 16 && y + height > z.y0 - 16 && y < z.y1 + 16)) continue;
-    if (rowsTouch(row, rows, busy, 1) || rowsTouch(row, rows, ghost.rows, 1)) continue;
-    const distance = pointer.x < 0 ? Infinity : Math.hypot(x + width / 2 - pointer.x, y + height / 2 - pointer.y);
-    const candidate = { col, row, cols, rows, x, y, w: width, h: height, distance, seed, mx };
-    if (distance > 220) return candidate;
-    if (!best || distance > best.distance) best = candidate;
-  }
-  return best;
-}
-
-function showMachine(job) {
-  const { at, dpr, scene } = job;
-  machineCanvas.dataset.scene = scene.kind;
-  machineCanvas.width = Math.round(at.w * dpr);
-  machineCanvas.height = Math.round(at.h * dpr);
-  Object.assign(machineCanvas.style, { display: "block", left: `${at.x}px`, top: `${at.y}px`, width: `${at.w}px`, height: `${at.h}px` });
-  blockFrame = requestAnimationFrame(blockStep);
-}
-
-function planFace() {
-  if (!face || !wall || leaving || tile || block || document.hidden) return null;
-  const layout = layoutMessage(MESSAGES[1]);
-  for (let my = clamp(Math.floor((wall.band[1] - wall.band[0] - 6) / 2), 4, MSG_MY_FACE); my >= 4; my--) {
-    const at = chooseBlock(layout, my);
-    if (at) return at;
-  }
-  return null;
-}
-
-function startBlock(at) {
-  if (leaving || !face || !at || tile || block) return false;
-  const now = performance.now();
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  block = { at, dpr, scene: makeTracking(at.w, at.h), start: now, last: now, grow: spring(0, 0.6, 1), phase: "seed", holdUntil: 0, holdMs: FACE_HOLD_MS };
-  seedLine(at.seed, at.col, at.col + at.cols);
-  showMachine(block);
-  return true;
-}
-
-function maskEllipse(g, ox, oy, rx, ry) {
-  const { w, h } = block.at;
-  const stretch = Math.max(ry, 1e-3) / Math.max(rx, 1e-3);
-  g.save();
-  g.globalCompositeOperation = "destination-in";
-  g.translate(ox, oy);
-  g.scale(1, stretch);
-  const gradient = g.createRadialGradient(0, 0, 0, 0, 0, Math.max(rx, 1e-3));
-  gradient.addColorStop(0, "#000");
-  gradient.addColorStop(0.68, "#000");
-  gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
-  g.fillStyle = gradient;
-  g.fillRect(-2 * w, -2 * h / stretch - 4, 4 * w, (4 * h) / stretch + 8);
-  g.restore();
-}
-
-function drawScene(now) {
-  const g = machineCanvas.getContext("2d");
-  const { y, w, h } = block.at;
-  g.setTransform(block.dpr, 0, 0, block.dpr, 0, 0);
-  g.clearRect(0, 0, w, h);
-  if (block.grow.value <= 0.002) return;
-  block.scene.draw(g, now);
-  const [rx, ry] = blockRadii();
-  const [ox, oy] = blockCenter();
-  const k = face?.track?.mask || 1;
-  maskEllipse(g, ox - block.at.x, oy - y, rx * k, ry * k);
-}
-
-function repaintBlock() {
-  const { at } = block;
-  repaint(at.col, at.row, at.col + at.cols - 1, at.row + at.rows - 1);
-  if (block.phase === "hold" || prefersStill()) return;
-  for (let r = at.row; r < at.row + at.rows; r++) {
-    for (let c = at.col; c < at.col + at.cols; c++) {
-      const m = holeAt(cellX(c) + CELL_W / 2, r * CELL_H + CELL_H / 2);
-      if (m > 0.2 && m < 0.7 && random() < 0.06) flicker(r * wall.cols + c, ri(1, 3));
-    }
-  }
-}
-
-function blockStep(now) {
-  blockFrame = 0;
-  if (!block) return;
-  const dt = (now - block.last) / 1000;
-  block.last = now;
-  if (!sceneStep(now, dt)) return;
-  drawScene(now);
-  blockFrame = requestAnimationFrame(blockStep);
-}
-
-function sceneStep(now, dt) {
-  if (block.phase === "seed" && now - block.start >= SEED_MS) {
-    block.phase = "grow";
-    block.grow.target = 1;
-  }
-  const settled = advance(block.grow, dt);
-  if (block.phase === "grow" && (settled || block.grow.value > 0.985)) {
-    block.phase = "hold";
-    block.holdUntil = now + block.holdMs;
-  } else if (block.phase === "hold" && now >= block.holdUntil) {
-    retractBlock();
-  } else if (block.phase === "shrink" && block.grow.value < 0.01) {
-    endBlock(now);
-    return false;
-  }
-  if (block.phase === "grow" || block.phase === "shrink" || (block.phase === "hold" && !settled)) repaintBlock();
-  return true;
-}
-
-function retractBlock() {
-  if (!block) return;
-  if (block.phase === "seed") {
-    abortBlock();
-    return;
-  }
-  if (block.phase === "shrink") return;
-  block.phase = "shrink";
-  block.grow.target = 0;
-  block.grow.response = 0.36;
-}
-
-function endBlock(now) {
-  cancelAnimationFrame(blockFrame);
-  blockFrame = 0;
-  machineCanvas.style.display = "none";
-  const region = block?.at;
-  block?.scene?.stop?.();
-  block = null;
-  if (region && wall) repaint(region.col, region.row, region.col + region.cols - 1, region.row + region.rows - 1);
-  if (visitorSession && now - lastVisitorKeyAt < 3000) tryEye(now);
-}
-
-function abortBlock() {
-  if (block) endBlock(performance.now());
-}
-
 function codeSource(files) {
   let out = "";
-  const kinds = [];
   for (const file of files) {
     for (const raw of file.lines) {
       const line = raw.trim();
       if (!line) continue;
-      if (out) {
-        out += " ";
-        kinds.push("ident");
-      }
-      const tokens = tokenize(line, file.lang);
+      if (out) out += " ";
       for (let k = 0; k < line.length; k++) {
         const code = line.charCodeAt(k);
         if (code < 0x20 || code > 0x7e) continue;
         out += line[k];
-        kinds.push(tokens[k] || "ident");
       }
     }
   }
-  return { codeText: out, codeKinds: kinds };
-}
-
-function makeCodifier(w, h, tone) {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const px = face?.track?.fontPx || FACE_FONT_PX; // figure mode (full-body portrait) needs finer glyphs than the 5.5px face
-  const cw = px * 0.6;
-  const ch = px * 1.08;
-  const cols = Math.max(1, Math.ceil(w / cw));
-  const rows = Math.max(1, Math.ceil(h / ch));
-  const sample = document.createElement("canvas");
-  sample.width = cols;
-  sample.height = rows;
-  const sg = sample.getContext("2d", { willReadFrequently: true });
-  const layer = document.createElement("canvas");
-  layer.width = Math.max(1, Math.round(w * dpr));
-  layer.height = Math.max(1, Math.round(h * dpr));
-  const lg = layer.getContext("2d");
-  lg.setTransform(dpr, 0, 0, dpr, 0, 0);
-  lg.font = `${px}px "Plex Mono", monospace`;
-  lg.textBaseline = "alphabetic";
-  const source = codeText || " ";
-  const offset = Math.floor(random() * source.length);
-  const start = performance.now();
-  const steps = 14;
-  const levels = new Uint8Array(cols * rows);
-  const luma = new Float32Array(cols * rows);
-  const tint = document.createElement("canvas");
-  tint.width = cols;
-  tint.height = rows;
-  const tg = tint.getContext("2d");
-  const pixels = tg.createImageData(cols, rows);
-  const colours = new Map();
-  const colourOf = (kind) => {
-    let colour = colours.get(kind);
-    if (!colour) colours.set(kind, (colour = rgbOf(visit.tints[KIND_TINT[kind]] || visit.tints.text)));
-    return colour;
-  };
-  let tinted = -1;
-  return (drawSample, now) => {
-    const scroll = Math.floor((now - start) / 420);
-    if (scroll !== tinted) {
-      tinted = scroll;
-      for (let r = 0; r < rows; r++) {
-        const from = offset + (r + scroll) * cols;
-        for (let c = 0; c < cols; c++) {
-          const [red, green, blue] = colourOf(codeKinds[(from + c) % source.length] || "ident");
-          const i = (r * cols + c) * 4;
-          pixels.data[i] = red;
-          pixels.data[i + 1] = green;
-          pixels.data[i + 2] = blue;
-        }
-      }
-    }
-    sg.imageSmoothingQuality = "high";
-    sg.clearRect(0, 0, cols, rows);
-    drawSample(sg, cols, rows);
-    const data = sg.getImageData(0, 0, cols, rows).data;
-    for (let i = 0; i < cols * rows; i++) luma[i] = (data[i * 4] * 0.2126 + data[i * 4 + 1] * 0.7152 + data[i * 4 + 2] * 0.0722) * (data[i * 4 + 3] / 255);
-    let lo = 0;
-    let hi = tone.fixed || 255;
-    if (!tone.fixed) {
-      const sorted = luma.filter((_, i) => i % 3 === 0).sort();
-      lo = sorted[Math.floor(sorted.length * 0.04)];
-      hi = sorted[Math.floor(sorted.length * 0.97)] || lo + 1;
-    }
-    for (let i = 0; i < cols * rows; i++) {
-      const v = clamp(((luma[i] - lo) / Math.max(1, hi - lo) - tone.floor) / tone.range, 0, 1) ** tone.gamma;
-      levels[i] = Math.round(v * (steps - 1));
-    }
-    lg.clearRect(0, 0, w, h);
-    lg.fillStyle = "#fff";
-    for (let r = 0; r < rows; r++) {
-      const from = offset + (r + scroll) * cols;
-      let line = "";
-      let heavy = "";
-      let any = false;
-      let bold = false;
-      for (let c = 0; c < cols; c++) {
-        const level = levels[r * cols + c];
-        const strength = level / (steps - 1);
-        const alpha = level ? tone.base + (1 - tone.base) * strength : 0;
-        const thick = level > 0 && strength > tone.bold;
-        pixels.data[(r * cols + c) * 4 + 3] = Math.round(255 * alpha);
-        const glyph = level ? source[(from + c) % source.length] : " ";
-        line += glyph;
-        heavy += thick ? glyph : " ";
-        any ||= level > 0;
-        bold ||= thick;
-      }
-      if (any) lg.fillText(line, 0, r * ch + px * EM_TOP);
-      if (bold) lg.fillText(heavy, 0.45, r * ch + px * EM_TOP);
-    }
-    tg.putImageData(pixels, 0, 0);
-    lg.save();
-    lg.globalCompositeOperation = "source-in";
-    lg.imageSmoothingEnabled = false;
-    lg.drawImage(tint, 0, 0, cols * cw, rows * ch);
-    lg.restore();
-    return layer;
-  };
-}
-
-function makeCodeFace(w, h, video) {
-  const codify = makeCodifier(w, h, FACE_TONE);
-  const start = performance.now();
-  let lastTime = -1;
-  let lastScroll = -1;
-  let layer = null;
-  let readyAt = 0;
-  return (dx, dy, dw, dh, now) => {
-    const scroll = Math.floor((now - start) / 420);
-    if (layer && ((video.currentTime === lastTime && scroll === lastScroll) || now < readyAt)) return layer;
-    lastTime = video.currentTime;
-    lastScroll = scroll;
-    const begin = performance.now();
-    layer = codify((sg, cols, rows) => sg.drawImage(video, (dx * cols) / w, (dy * rows) / h, (dw * cols) / w, (dh * rows) / h), now);
-    readyAt = now + Math.min(120, 2 * (performance.now() - begin));
-    return layer;
-  };
-}
-
-function makeTracking(w, h) {
-  const { video, track } = face;
-  const first = track.frames[0];
-  const groups = first.map((p) => (!p ? -1 : p[0] < 0.42 ? 0 : p[0] > 0.58 ? 1 : 2));
-  const codeFace = makeCodeFace(w, h, video);
-  let pattern = null;
-  let patternAt = -Infinity;
-  let stepAt = -Infinity;
-  video.currentTime = 0;
-  video.play().catch(() => {});
-  return {
-    kind: "tracking",
-    draw(g, now) {
-      if (video.paused && !video.seeking && now - stepAt > 80) {
-        stepAt = now;
-        video.currentTime = (video.currentTime + 0.08) % Math.max(0.1, video.duration || 5);
-      }
-      if (video.readyState < 2) return;
-      const vw = video.videoWidth;
-      const vh = video.videoHeight;
-      const scale = Math.min(w / vw, h / vh);
-      const dw = vw * scale;
-      const dh = vh * scale;
-      const dx = (w - dw) / 2;
-      const dy = (h - dh) / 2;
-      g.drawImage(codeFace(dx, dy, dw, dh, now), 0, 0, w, h);
-      const n = clamp(Math.floor(video.currentTime * track.fps), 0, track.frames.length - 1);
-      const points = track.frames[n].map((p, id) => (p ? { id, x: dx + p[0] * dw, y: dy + p[1] * dh, u: p[0], v: p[1] } : null));
-      const alive = points.filter(Boolean);
-      if (now - patternAt > 420) {
-        const ids = alive.map((p) => p.id).sort(() => random() - 0.5);
-        pattern = { chain: ids.slice(0, ri(6, 10)), boxes: [0, 1, 2].filter(() => random() < 0.7) };
-        patternAt = now;
-      }
-      g.lineWidth = 0.75;
-      g.strokeStyle = `rgba(${INK}, 0.5)`;
-      g.beginPath();
-      let started = false;
-      for (const id of pattern.chain) {
-        const p = points[id];
-        if (!p) continue;
-        if (started) g.lineTo(p.x, p.y);
-        else g.moveTo(p.x, p.y);
-        started = true;
-      }
-      g.stroke();
-      g.fillStyle = `rgba(${INK}, 0.8)`;
-      for (const p of alive) g.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 2, 2);
-      g.font = `8px "Plex Mono", monospace`;
-      g.textBaseline = "alphabetic";
-      const center = dx + dw / 2;
-      const taken = [];
-      for (const group of pattern.boxes) {
-        const members = alive.filter((p) => groups[p.id] === group);
-        if (members.length < 2) continue;
-        const x0 = Math.min(...members.map((p) => p.x)) - 4;
-        const y0 = Math.min(...members.map((p) => p.y)) - 4;
-        const x1 = Math.max(...members.map((p) => p.x)) + 4;
-        const y1 = Math.max(...members.map((p) => p.y)) + 4;
-        g.strokeStyle = `rgba(${INK}, 0.7)`;
-        g.strokeRect(Math.round(x0) + 0.5, Math.round(y0) + 0.5, Math.round(x1 - x0), Math.round(y1 - y0));
-        const u = members.reduce((sum, p) => sum + p.u, 0) / members.length;
-        const v = members.reduce((sum, p) => sum + p.v, 0) / members.length;
-        const area = ((x1 - x0) * (y1 - y0)) / (w * h);
-        const label = [`['blob${group}:u'] ${u.toFixed(7)}`, v.toFixed(7), area.toFixed(10), "None"];
-        const width = Math.max(...label.map((line) => g.measureText(line).width));
-        const left = (x0 + x1) / 2 < center;
-        let lx = left ? x0 - 8 - width : x1 + 8;
-        lx = clamp(lx, 2, w - width - 2);
-        let ly = clamp(y0, 2, h - 38);
-        while (taken.some(([ax, ay]) => Math.abs(ax - lx) < width && Math.abs(ay - ly) < 38)) ly += 40;
-        if (ly > h - 38) continue;
-        taken.push([lx, ly]);
-        g.strokeStyle = `rgba(${INK}, 0.35)`;
-        g.beginPath();
-        g.moveTo(left ? x0 : x1, (y0 + y1) / 2);
-        g.lineTo(left ? lx + width + 2 : lx - 2, ly + 4);
-        g.stroke();
-        g.fillStyle = `rgba(${INK}, 0.86)`;
-        label.forEach((line, k) => g.fillText(line, Math.round(lx), Math.round(ly) + k * 9 + 8 * EM_TOP));
-      }
-    },
-    stop() {
-      video.pause();
-    },
-  };
+  return out;
 }
 
 function repaintArea(t) {
@@ -2169,8 +1720,8 @@ function eyeGlyphs(g, t, scroll, cols, rows) {
         }
       }
       if (!any) continue;
-      g.fillText(line, x0, y0 + r * FINE_H + FACE_FONT_PX * EM_TOP);
-      if (strength > EYE_TONE.bold) g.fillText(line, x0 + 0.45, y0 + r * FINE_H + FACE_FONT_PX * EM_TOP);
+      g.fillText(line, x0, y0 + r * EYE_GLYPH_H + EYE_GLYPH_PX * EM_TOP);
+      if (strength > EYE_TONE.bold) g.fillText(line, x0 + 0.45, y0 + r * EYE_GLYPH_H + EYE_GLYPH_PX * EM_TOP);
     }
   }
 }
@@ -2179,12 +1730,12 @@ function drawEye(g, t, now) {
   const p = (t.pupil = pupilOf(t));
   const x0 = t.cx - t.w / 2;
   const y0 = t.cy - t.h / 2;
-  const cols = Math.ceil(t.w / FINE_W);
-  const rows = Math.ceil(t.h / FINE_H);
+  const cols = Math.ceil(t.w / EYE_GLYPH_W);
+  const rows = Math.ceil(t.h / EYE_GLYPH_H);
   if (!t.levels || t.levels.length !== cols * rows) t.levels = new Int8Array(cols * rows);
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const v = eyeSample(t, x0 + (c + 0.5) * FINE_W, y0 + (r + 0.5) * FINE_H);
+      const v = eyeSample(t, x0 + (c + 0.5) * EYE_GLYPH_W, y0 + (r + 0.5) * EYE_GLYPH_H);
       t.levels[r * cols + c] = v < 0 ? -1 : Math.round(clamp((v - EYE_TONE.floor) / EYE_TONE.range, 0, 1) ** EYE_TONE.gamma * 13);
     }
   }
@@ -2202,7 +1753,7 @@ function drawEye(g, t, now) {
     drawFrost(g, t, now);
     g.restore();
   }
-  g.font = `${FACE_FONT_PX}px "Plex Mono", monospace`;
+  g.font = `${EYE_GLYPH_PX}px "Plex Mono", monospace`;
   g.textBaseline = "alphabetic";
   if (t.zoom && dive) g.globalAlpha = clamp(1 - (t.zoom.scale - 1.2) / 2.5, 0, 1);
   if (g.globalAlpha > 0.004) eyeGlyphs(g, t, scroll, cols, rows);
@@ -2341,12 +1892,12 @@ function finishClose(now) {
 }
 
 function canOpen(now) {
-  return Boolean(wall) && !tile && !block && !object && !drag && !picker && !leaving && !boot.active && !director.hush && !(message && !message.done) && now > eyeRestUntil && now - lastScrollAt > 1200;
+  return Boolean(wall) && !tile && !object && !drag && !picker && !leaving && !boot.active && !(message && !message.done) && now > eyeRestUntil && now - lastScrollAt > 1200;
 }
 
 function watch(r, c) {
   const now = performance.now();
-  if (tile || leaving || !wall || boot.active || document.hidden || block || drag || visitorSession || now - lastScrollAt < 1200) return;
+  if (tile || leaving || !wall || boot.active || document.hidden || drag || visitorSession || now - lastScrollAt < 1200) return;
   const y = (r + 0.5) * CELL_H;
   if (open(now, chooseTile([cellX(c), y]))) tile.watch = true;
 }
@@ -2392,7 +1943,7 @@ function tileStep(now, dt) {
   advance(t.lid, dt);
   for (const s of [t.gx, t.gy, t.dil]) advance(s, dt);
   t.spin += dt * (still ? 0 : t.focus?.caret ? 0.5 : 0.12);
-  if (!still && !t.leaving && !block && t.state === "open" && now >= t.nextBlinkAt) {
+  if (!still && !t.leaving && t.state === "open" && now >= t.nextBlinkAt) {
     t.blinkAt = now;
     t.nextBlinkAt = now + between(2600, 6400);
   }
@@ -2558,11 +2109,6 @@ function makeHand(side) {
     tips: [0, 1, 2, 3, 4].map((f) => ({ x: spring(rest[4 + f * 4][0], 0.07, 0.82), y: spring(rest[4 + f * 4][1], 0.07, 0.82), pressUntil: 0 })),
     shift: { x: spring(0, 0.2, 1), y: spring(0, 0.2, 1) },
   };
-}
-
-async function runCommand(command, alive) {
-  if (leaving || !wall) return false;
-  return cmdType(`:!${command}`, alive, { pace: 0.9 });
 }
 
 function reach(hand, finger, key, now, hold) {
@@ -3113,7 +2659,6 @@ function showPickerTheme() {
     return;
   }
   closeNow();
-  abortBlock();
   useTheme(theme);
   renderWall();
 }
@@ -3149,7 +2694,6 @@ function closePicker(keep) {
   if (keep && p.original !== visit.theme) cmdSay(`:colorscheme ${visit.theme.name}`);
   if (!keep && p.original !== visit.theme) {
     closeNow();
-    abortBlock();
     useTheme(p.original);
     renderWall();
     return;
@@ -3210,10 +2754,6 @@ function pickerClick(x, y) {
 
 function tryEye(now) {
   if (tile || leaving || !wall || document.hidden) return;
-  if (block) {
-    retractBlock();
-    return;
-  }
   if (object) endObject();
   const s = visitorSession;
   open(now, chooseTile(s ? [cellX(s.c), (s.r + 0.5) * CELL_H] : null));
@@ -3520,7 +3060,6 @@ function objectRegion(line) {
 }
 
 function objectClear({ r0, c0, w, h }) {
-  if (block && r0 < block.at.row + block.at.rows && r0 + h > block.at.row) return false;
   if ((message?.rows || []).some((row) => {
     const said = screenRow(row);
     return said >= r0 && said < r0 + h;
@@ -3711,7 +3250,6 @@ function disturb(pane) {
   if (ghostBusy()) abortGhost();
   if (object?.pane === pane) endObject();
   if (visitorSession?.pane === pane) dropVisitor();
-  if (block && block.at.x < x1 && block.at.x + block.at.w > x0) retractBlock();
   if (tile && tile.cx - tile.w / 2 < x1 && tile.cx + tile.w / 2 > x0) close(performance.now());
   hideCursor();
 }
@@ -4059,7 +3597,6 @@ async function leave(href) {
   }
   clearTimeout(director.timer);
   abortGhost();
-  abortBlock();
   endObject();
   endVisitor(false);
   clearTimeout(dwellTimer);
@@ -4165,7 +3702,6 @@ document.addEventListener("visibilitychange", () => {
   cancelAnimationFrame(frame);
   frame = 0;
   closeNow();
-  abortBlock();
   endObject();
   endVisitor(false);
   closePicker(true);
@@ -4181,7 +3717,6 @@ onWidthResize(() => {
   cancelAnimationFrame(frame);
   frame = 0;
   closeNow();
-  abortBlock();
   renderWall();
 });
 
@@ -4200,39 +3735,15 @@ function markSeen() {
   arm();
 }
 
-function loadFace() {
-  return new Promise((resolve) => {
-    const video = document.createElement("video");
-    video.muted = true;
-    video.loop = true;
-    video.playsInline = true;
-    video.preload = "auto";
-    const track = fetch(`face-track.json?v=${ASSET_V}`)
-      .then((response) => (response.ok ? response.json() : null))
-      .catch(() => null);
-    video.addEventListener("loadedmetadata", async () => {
-      const data = await track;
-      resolve(data ? { video, track: data } : null);
-    }, { once: true });
-    video.addEventListener("error", () => resolve(null), { once: true });
-    fetch(video.canPlayType('video/webm; codecs="vp9"') ? `face.webm?v=${ASSET_V}` : `face.mp4?v=${ASSET_V}`)
-      .then((response) => (response.ok ? response.blob() : Promise.reject(new Error(String(response.status)))))
-      .then((blob) => {
-        video.src = URL.createObjectURL(blob);
-      })
-      .catch(() => resolve(null));
-  });
-}
-
 const [wallData, wallText] = await Promise.all([
-  fetch(`wall.json?v=${ASSET_V}`).then((response) => (response.ok ? response.json() : null)).catch(() => null),
-  fetch(`wall.txt?v=${ASSET_V}`).then((response) => (response.ok ? response.text() : "")).catch(() => ""),
+  fetch(`wall.json?v=${WALL_ASSET_V}`).then((response) => (response.ok ? response.json() : null)).catch(() => null),
+  fetch(`wall.txt?v=${WALL_ASSET_V}`).then((response) => (response.ok ? response.text() : "")).catch(() => ""),
   document.fonts.load(`${FONT_PX}px "Plex Mono"`),
 ]);
 visit = planVisit(wallData, wallText);
 useTheme(visit.theme);
 text = visit.files.flatMap((file) => file.lines.map((line) => line.trim())).filter(Boolean).join(" ");
-({ codeText, codeKinds } = codeSource(visit.files));
+codeText = codeSource(visit.files);
 renderWall();
 bootView();
 markSeen();
@@ -4243,6 +3754,3 @@ navigator.keyboard
     if (wall) layoutKeyboard();
   })
   .catch(() => {});
-loadFace().then((loaded) => {
-  face = loaded;
-});

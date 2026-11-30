@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tiny static dev server for this site:  python3 serve.py [port]   (default 8767)
-Unlike `python3 -m http.server` it sends Cache-Control: no-store, so the browser never reuses a stale
-wall.json / glimpse.js / face files after you regenerate or edit them."""
+Unlike `python3 -m http.server` it sends Cache-Control: no-store, so the browser never reuses stale
+wall.json or glimpse.js files after you regenerate or edit them."""
 import sys
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer

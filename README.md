@@ -2,6 +2,15 @@
 
 A Neovim-inspired developer portfolio template with an animated code-wall intro, interactive terminal-style editor, 8 built-in color themes, contribution calendar, and keyboard-first navigation (`j`/`k`, `:theme`, `enter`).
 
+## Run locally
+
+From the repository root, start the static server:
+
+- Windows: `python serve.py`
+- macOS/Linux: `python3 serve.py`
+
+Then open [http://localhost:8767/site/](http://localhost:8767/site/). Stop the server with `Ctrl+C`.
+
 ## Acknowledgements
 
 Portfolio template originally created by

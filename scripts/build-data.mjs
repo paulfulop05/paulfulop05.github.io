@@ -233,6 +233,19 @@ const projects = CONFIG.projects.map((p) => {
 
 // ---------- 5. GitHub Stats, Months, Wall ----------
 const ICON_SLUG = { "C#": "csharp", "C++": "cplusplus", HTML: "html5", "Jupyter Notebook": "jupyter", "Objective-C": "apple", Shell: "gnubash", Vue: "vuedotjs", "Next.js": "nextdotjs", "Node.js": "nodedotjs", "React Native": "react", "Socket.io": "socketdotio", Rails: "rubyonrails", "Three.js": "threedotjs", Vercel: "vercel", Android: "android", Flutter: "flutter", PostgreSQL: "postgresql", Prisma: "prisma", Express: "express", React: "react", "Vanilla JS": "javascript", "Canvas 2D": "html5" };
+const FRAMEWORK_NAMES = new Set([".NET", "Express", "JavaFX", "Next.js", "Qt", "React", "React Native"]);
+const STACK_CONCEPTS = [
+  "Object-Oriented Programming",
+  "Data Structures",
+  "Algorithms",
+  "Design Patterns",
+  "Software Engineering Principles",
+  "Operating Systems",
+  "REST API",
+  "Git",
+  "Agile",
+  "MVC",
+];
 const iconCache = new Map();
 async function icon(name) {
   const s = ICON_SLUG[name] || name.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -268,13 +281,17 @@ if (FETCH_GH) {
   }
   const toolCount = new Map();
   for (const p of CONFIG.projects) for (const s of p.stack || []) toolCount.set(s, (toolCount.get(s) || 0) + 1);
+  const languageNames = new Set(languages.map((language) => language.name));
+  const frameworks = [];
   const tools = [];
-  for (const [name, repos] of [...toolCount].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 18)) {
-    tools.push({ name, repos, via: ["projects"], icon: await icon(name) });
+  for (const [name, repos] of [...toolCount].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) {
+    if (languageNames.has(name) || name === "MVC") continue;
+    const item = { name, repos, via: ["projects"], icon: await icon(name) };
+    (FRAMEWORK_NAMES.has(name) ? frameworks : tools).push(item);
   }
   const site = [];
   for (const s of CONFIG.siteStack || []) site.push({ ...s, icon: await icon(s.name) });
-  write("site/stack.json", { fetchedAt: iso, owner: OWNER, repos: Math.min(owned.length, 80), languages, tools, ai: [], site, source: "GitHub languages API + project stacks" });
+  write("site/stack.json", { fetchedAt: iso, owner: OWNER, repos: Math.min(owned.length, 80), languages, frameworks, tools, ai: [], concepts: STACK_CONCEPTS, site, source: "GitHub languages API + project stacks" });
 
   const LEVEL = { NONE: 0, FIRST_QUARTILE: 1, SECOND_QUARTILE: 2, THIRD_QUARTILE: 3, FOURTH_QUARTILE: 4 };
   const cal = gql(`{user(login:"${OWNER}"){followers{totalCount} contributionsCollection(from:"${YEAR}-01-01T00:00:00Z",to:"${iso}"){contributionCalendar{totalContributions weeks{contributionDays{date contributionCount contributionLevel}}}}}}`).user;

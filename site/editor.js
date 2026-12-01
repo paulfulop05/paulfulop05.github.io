@@ -6,6 +6,7 @@ import { createTerminal } from "./terminal.js";
 import { createBlueprint } from "./blueprint.js";
 import { createTips } from "./tip.js";
 import { createLightbox } from "./lightbox.js";
+import { attachProfileHover } from "./profile-hover.js";
 
 const $ = (selector) => document.querySelector(selector);
 const make = (tag, className, text) => {
@@ -25,7 +26,7 @@ const treeHost = $(".tree");
 const buffer = $(".buffer");
 const winbar = $(".winbar");
 const tabline = $(".tabline");
-const tabFile = $(".tab-file");
+const breadcrumbPath = $(".breadcrumb-path");
 const tabToggle = $(".tab-toggle");
 const barHost = $(".bar");
 const cmdNode = $(".bar .cmd");
@@ -173,6 +174,8 @@ const children = projectEntries.filter((entry) => entry.parent);
 const childrenOf = (id) => children.filter((entry) => entry.parent === id);
 const entries = [
   { id: "about", label: "whoami", kind: "about", tile: "about" },
+  { id: "projects", label: "projects", kind: "projects" },
+  { id: "featured", label: "featured", kind: "featured" },
   { id: "help", label: "help", kind: "help" },
   ...projectEntries.filter((entry) => !entry.parent),
   { id: "work", label: "work/", kind: "work", tile: "work" },
@@ -189,7 +192,7 @@ const treeNodes = [
     children: [
       { label: "featured", expanded: true, children: projectEntries.filter((entry) => !entry.parent).map((entry) => ({ label: `${entry.label}.md`, entry })) },
       ...(childrenOf("more").length
-        ? [{ label: "more", children: [{ label: "index.md", entry: entryOf("more") }, ...childrenOf("more").map((entry) => ({ label: `${entry.label}.md`, entry }))] }]
+        ? [{ label: "more", children: childrenOf("more").map((entry) => ({ label: `${entry.label}.md`, entry })) }]
         : []),
     ],
   },
@@ -223,7 +226,7 @@ function markSeen() {
 document.addEventListener("visibilitychange", loadSeen);
 loadSeen();
 markSeen();
-const KEYS = { wide: "j/k files · ↵ open · :help", touch: "tap a file · :help", closed: "tap ~/Projects ↓ · :help" };
+const KEYS = { wide: "j/k files · ↵ open · :help", touch: "tap a file · :help", closed: "tap ~/site ↓ · :help" };
 const paintKeys = () => bar.setKeys(narrow.matches ? (editor.classList.contains("is-tree-open") ? KEYS.touch : KEYS.closed) : KEYS.wide);
 paintKeys();
 
@@ -391,7 +394,7 @@ function mountPreviews(project) {
   };
 }
 
-function projectSpec(project) {
+function projectSpec(project, parent) {
   const known = (value) => value !== null && value !== undefined;
   const prose = paragraphs(project.description).map((part, index) => ({ segments: [part], className: index ? "t-prose" : "t-prose t-lead" }));
   const more = bodyParagraphs(project).map((part) => ({ segments: [part], className: "t-prose" }));
@@ -411,7 +414,7 @@ function projectSpec(project) {
     ...(project.created ? [{ segments: [[pad("since"), "t-key"], project.created, ["  pushed ", "t-dim"], project.pushed || "—"] }] : []),
   ].filter(Boolean);
   return {
-    cwd: `~/P/${project.repo}`,
+    cwd: `~/site/projects/${parent === "more" ? "more" : "featured"}/${project.repo}`,
     branch: project.branch || "main",
     shots: [],
     blocks: [
@@ -427,7 +430,7 @@ function calendarBlock() {
 
 function aboutSpec() {
   return {
-    cwd: "~",
+    cwd: "~/site",
     branch: null,
     hero: (host) =>
       createBlueprint(host, {
@@ -441,6 +444,15 @@ function aboutSpec() {
       {
         cmd: "whoami",
         out: about.bio.flatMap((line) => paragraphs(line).map((part) => ({ segments: [part], className: "t-prose" }))),
+        side(host) {
+          const image = make("img", "t-ascii-art");
+          image.src = "assets/profile.png";
+          image.alt = "ASCII-style portrait";
+          image.loading = "lazy";
+          image.decoding = "async";
+          host.append(image);
+          return attachProfileHover(host);
+        },
       },
       {
         cmd: `fetch ${about.name}`,
@@ -472,7 +484,7 @@ function stackSpec() {
     return rows;
   };
   return {
-    cwd: "~",
+    cwd: "~/site/stack",
     branch: null,
     blocks: [
       { cmd: "stack --languages", out: lang },
@@ -490,26 +502,50 @@ function stackSpec() {
 function workSpec() {
   const jobs = (content.work || []).filter((item) => item.kind !== "talk");
   const orgs = new Set(jobs.map((item) => item.org).filter(Boolean));
-  const out = jobs.flatMap((item) => [
-    { segments: [[item.when || "", "t-when"]], className: "t-job" },
-    { segments: [[item.title || "", "t-role"]] },
-    {
-      segments: [
-        ["@", "t-org"],
-        " ",
-        item.url ? [item.org || "—", "t-org", item.url] : [item.org || "—", "t-org"],
-        ...(item.where ? [["  ·  " + item.where, "t-dim"]] : []),
-      ],
-    },
-    ...paragraphs(item.desc).map((part) => ({ segments: [part], className: "t-prose" })),
-    { segments: [" "] },
-  ]);
+  const workIcon = (item, className) => {
+    const image = make("img", className);
+    image.src = item.icon;
+    image.alt = "";
+    image.setAttribute("aria-hidden", "true");
+    image.loading = "lazy";
+    image.decoding = "async";
+    return image;
+  };
   return {
-    cwd: "~/work",
+    cwd: "~/site/work",
     branch: null,
     blocks: [
       { cmd: "fetch work/", out: [fact("entries", jobs.length), fact("orgs", orgs.size)] },
-      { cmd: "git log --format='%ad  %s' work/", out },
+      {
+        cmd: "git log --format='%ad  %s' work/",
+        rows: jobs.map((item) => ({
+          out: [
+            { segments: [[item.title || "", "t-role"]], className: item.icon ? "" : "t-job" },
+            {
+              segments: [
+                ["@", "t-org"],
+                " ",
+                item.url ? [item.org || "—", "t-org", item.url] : [item.org || "—", "t-org"],
+                ["  ·  " + (item.when || ""), "t-when"],
+                ...(item.where ? [["  ·  " + item.where, "t-dim"]] : []),
+              ],
+            },
+            ...paragraphs(item.desc).map((part) => ({ segments: [part], className: "t-prose" })),
+          ],
+          layoutClass: item.icon ? "t-work-row has-work-icon" : "t-work-row",
+          copyClass: "t-work-copy",
+          ...(item.icon
+            ? {
+                sideClass: "t-work-icon",
+                side(host) {
+                  const body = make("div", "t-work-icon-body");
+                  body.append(workIcon(item, "t-work-icon-image"));
+                  host.append(body);
+                },
+              }
+            : {}),
+        })),
+      },
     ],
   };
 }
@@ -521,7 +557,7 @@ function talksSpec() {
     { segments: [[" ".repeat(10)], [talk.desc || ""]], className: "t-hang" },
   ]);
   return {
-    cwd: "~/talks",
+    cwd: "~/site/talks",
     branch: null,
     blocks: [
       { cmd: "fetch talks/", out: [fact("talks", list.length), { segments: [[pad("places"), "t-key"], [[...new Set(list.map((talk) => talk.place.split(", ").pop()))].join(", ")]] }] },
@@ -549,30 +585,39 @@ function talksSpec() {
 }
 
 function moreSpec() {
-  const list = childrenOf("more").map((entry) => entry.data);
-  const blocks = [
-    { cmd: "ls more/", out: [{ segments: [[`${list.length} older projects`, "t-dim"]] }] },
-    ...list.flatMap((project) => {
-      const out = [
-        { segments: [[project.repo, "md-h"]], className: "t-job" },
-        ...paragraphs(project.description).map((part) => ({ segments: [part], className: "t-prose" })),
-        ...bodyParagraphs(project).map((part) => ({ segments: [part], className: "t-prose" })),
-        ...(project.stack?.length ? [{ segments: [[pad("stack"), "t-key"], ...stackSegments(project.stack)] }] : []),
-        linkLine("github", project.github),
-      ].filter(Boolean);
-      return [
-        { cmd: `cat ${project.repo}`, out },
-        { cmd: `ls shots/${project.repo}`, mount: mountPreviews(project) },
-      ];
-    }),
-  ];
-  return { cwd: "~/P", branch: null, blocks };
+  return directorySpec(
+    "~/site/projects/more",
+    "ls",
+    childrenOf("more").map((entry) => ({ entry, label: `${entry.label}.md` })),
+  );
+}
+
+function directorySpec(cwd, command, items) {
+  const out = items
+    .filter(({ entry }) => entry)
+    .map(({ entry, label }) => ({ segments: [[label, "t-key", `#${entry.id}`]] }));
+  return { cwd, branch: null, blocks: [{ cmd: command, out }] };
+}
+
+function projectsSpec() {
+  return directorySpec("~/site/projects", "ls", [
+    { entry: entryOf("featured"), label: "featured/" },
+    { entry: entryOf("more"), label: "more/" },
+  ]);
+}
+
+function featuredSpec() {
+  return directorySpec(
+    "~/site/projects/featured",
+    "ls",
+    projectEntries.filter((entry) => !entry.parent).map((entry) => ({ entry, label: `${entry.label}.md` })),
+  );
 }
 
 function helpSpec() {
   const line = (label, text) => ({ segments: [[label, "t-key"], ` ${text}`] });
   return {
-    cwd: "~",
+    cwd: "~/site/help",
     branch: null,
     blocks: [
       {
@@ -596,6 +641,8 @@ function helpSpec() {
 }
 
 function textOf(entry) {
+  if (entry.kind === "projects") return projectEntries.map((project) => project.label).join(" ");
+  if (entry.kind === "featured") return projectEntries.filter((project) => !project.parent).map((project) => `${project.label} ${project.data.description || ""}`).join(" ");
   if (entry.kind === "work") return (content.work || []).map((item) => `${item.title} ${item.org || ""} ${item.desc || ""}`).join(" ");
   if (entry.kind === "talks") return (content.talks || []).map((item) => `${item.name} ${item.place} ${item.desc || ""}`).join(" ");
   if (entry.kind === "more") return childrenOf("more").map((child) => `${child.data.repo} ${child.data.description || ""}`).join(" ");
@@ -607,6 +654,9 @@ function textOf(entry) {
 }
 
 function barView(entry) {
+  if (entry.kind === "projects") return [["GROUPS", String(1 + Number(Boolean(entryOf("more"))))], ["PROJECTS", String(projectEntries.length)]];
+  if (entry.kind === "featured") return [["FEATURED", String(projectEntries.filter((project) => !project.parent).length)]];
+  if (entry.kind === "more") return [["MORE", String(childrenOf("more").length)]];
   if (entry.kind === "project") {
     const p = entry.data;
     const shown = (value) => (value === null || value === undefined ? "—" : fmt(value));
@@ -618,7 +668,6 @@ function barView(entry) {
     return [["ROLES", String(roles.length)], ["SINCE", years.length ? String(Math.min(...years)) : "—"], ["NOW", roles[0]?.org || "—"]];
   }
   if (entry.kind === "talks") return [["TALKS", String((content.talks || []).length)], ["COUNTRIES", "4"], ["SINCE", "2022"]];
-  if (entry.kind === "more") return [["PROJECTS", String(childrenOf("more").length)]];
   if (entry.kind === "help") return [["COMMAND", ":help"], ["NAV", "j/k · arrows"]];
   if (entry.kind === "stack") {
     const groups = stackGroups();
@@ -627,12 +676,69 @@ function barView(entry) {
   return [["REPOS", fmt(snapshot.repositoryCount)], ["FOLLOWERS", fmt(snapshot.followers)]];
 }
 
+function breadcrumbSegments(entry) {
+  const home = { label: "~", entry: entryOf("about"), href: "/" };
+  const site = { label: "site", entry: entryOf("about") };
+  const projects = { label: "projects", entry: entryOf("projects") };
+  const featured = { label: "featured", entry: entryOf("featured") };
+  const more = { label: "more", entry: entryOf("more") };
+  const root = [home, site];
+
+  if (entry.kind === "about") return root;
+  if (entry.kind === "projects") return [...root, projects];
+  if (entry.kind === "featured") return [...root, projects, featured];
+  if (entry.kind === "more") return [...root, projects, more];
+  if (entry.kind === "project") {
+    return [...root, projects, entry.parent === "more" ? more : featured, { label: entry.label, entry }];
+  }
+  return [...root, { label: entry.label.replace(/\/$/, ""), entry }];
+}
+
+function paintBreadcrumb(entry) {
+  const segments = breadcrumbSegments(entry);
+  const lastSegment = segments[segments.length - 1];
+  const appendSegment = (part, className = "") => {
+    const link = make("a", `breadcrumb-segment ${className}`, part.label);
+    link.href = part.href || `#${part.entry.id}`;
+    if (part === lastSegment) link.setAttribute("aria-current", "page");
+    breadcrumbPath.append(link);
+  };
+  const appendSeparator = (className = "") => {
+    const separator = make("span", `breadcrumb-separator ${className}`, "/");
+    separator.setAttribute("aria-hidden", "true");
+    breadcrumbPath.append(separator);
+  };
+
+  breadcrumbPath.replaceChildren();
+  breadcrumbPath.classList.toggle("has-middle", segments.length > 2);
+  if (segments.length > 2) {
+    appendSegment(segments[0], "is-home");
+    appendSeparator("breadcrumb-before-ellipsis");
+    const ellipsis = make("span", "breadcrumb-ellipsis", "…");
+    ellipsis.setAttribute("aria-hidden", "true");
+    breadcrumbPath.append(ellipsis);
+    for (const part of segments.slice(1, -1)) {
+      appendSeparator("breadcrumb-middle-separator");
+      appendSegment(part, "breadcrumb-middle");
+    }
+    appendSeparator("breadcrumb-last-separator");
+    appendSegment(lastSegment, "is-current");
+    return;
+  }
+
+  segments.forEach((part, index) => {
+    if (index) appendSeparator();
+    appendSegment(part, index === 0 ? "is-home" : "is-current");
+  });
+}
+
 function open(entry) {
   if (entry === openEntry) return;
   if (cleanup) cleanup();
   cleanup = null;
   hero = null;
   openEntry = entry;
+  paintBreadcrumb(entry);
   history.replaceState(null, "", `#${entry.id}`);
   buffer.scrollTop = 0;
   buffer.dataset.kind = entry.kind;
@@ -640,42 +746,44 @@ function open(entry) {
   bar.setView(barView(entry));
   if (entry.kind === "project") {
     const project = entry.data;
-    winbar.textContent = `fish — ~/Projects/${project.repo}`;
-    tabFile.textContent = `/${project.repo}`;
-    terminal.show(projectSpec(project));
+    const route = `~/site/projects/${entry.parent === "more" ? "more" : "featured"}/${project.repo}`;
+    winbar.textContent = `fish — ${route}`;
+    terminal.show(projectSpec(project, entry.parent));
+    cleanup = () => terminal.destroy();
+  } else if (entry.kind === "projects") {
+    winbar.textContent = "fish — ~/site/projects";
+    terminal.show(projectsSpec());
+    cleanup = () => terminal.destroy();
+  } else if (entry.kind === "featured") {
+    winbar.textContent = "fish — ~/site/projects/featured";
+    terminal.show(featuredSpec());
     cleanup = () => terminal.destroy();
   } else if (entry.kind === "about") {
-    winbar.textContent = `fish — ~ · ${about.name}`;
-    tabFile.textContent = "/";
+    winbar.textContent = "fish — ~/site";
     hero = terminal.show(aboutSpec());
     cleanup = () => {
       terminal.destroy();
       hero = null;
     };
   } else if (entry.kind === "stack") {
-    winbar.textContent = `fish — ~ · stack`;
-    tabFile.textContent = "/stack/";
+    winbar.textContent = "fish — ~/site/stack";
     terminal.show(stackSpec());
     cleanup = () => terminal.destroy();
   } else if (entry.kind === "work") {
     const orgs = (content.work || []).map((w) => w.org).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 4);
-    winbar.textContent = orgs.length ? `work/ — ${orgs.join(" · ")}` : "work/";
-    tabFile.textContent = "/work/";
+    winbar.textContent = orgs.length ? `fish — ~/site/work · ${orgs.join(" · ")}` : "fish — ~/site/work";
     terminal.show(workSpec());
     cleanup = () => terminal.destroy();
   } else if (entry.kind === "talks") {
-    winbar.textContent = `talks/ — ${(content.talks || []).length} talks`;
-    tabFile.textContent = "/talks/";
+    winbar.textContent = `fish — ~/site/talks · ${(content.talks || []).length} talks`;
     terminal.show(talksSpec());
     cleanup = () => terminal.destroy();
   } else if (entry.kind === "more") {
-    winbar.textContent = `more/ — ${childrenOf("more").length} projects`;
-    tabFile.textContent = "/more/";
+    winbar.textContent = `fish — ~/site/projects/more · ${childrenOf("more").length} projects`;
     terminal.show(moreSpec());
     cleanup = () => terminal.destroy();
   } else if (entry.kind === "help") {
-    winbar.textContent = "fish — ~ · help";
-    tabFile.textContent = "/help/";
+    winbar.textContent = "fish — ~/site/help";
     terminal.show(helpSpec());
     cleanup = () => terminal.destroy();
   }
@@ -736,6 +844,7 @@ function goTo(entry) {
   if (!entry) return;
   tree.selectEntry(entry);
   open(entry);
+  if (narrow.matches) closeDrawer();
 }
 
 function schemes(name) {
@@ -931,7 +1040,7 @@ tree = createTree(treeHost, {
     if (narrow.matches) closeDrawer();
   },
 });
-if (!reduced.matches) await typeCmd(":e ~/Projects", 18);
+if (!reduced.matches) await typeCmd(":e ~/site", 18);
 treeHost.classList.add("is-in");
 booted = true;
 tree.selectEntry(initialEntry);

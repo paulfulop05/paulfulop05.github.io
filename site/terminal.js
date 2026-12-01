@@ -576,6 +576,27 @@ export function createTerminal(buffer, options) {
     const instant = reduced.matches;
     if (!instant) onTyping?.(true);
     try {
+      const appendOutput = async (lines, side, classes = {}) => {
+        let output = buffer;
+        if (side || classes.layoutClass) {
+          const layout = make("div", classes.layoutClass || "t-side-layout");
+          output = make("div", classes.copyClass || "t-side-copy");
+          layout.append(output);
+          if (side) {
+            const sideHost = make("div", classes.sideClass || "t-side-image");
+            layout.append(sideHost);
+            mounts.push(side(sideHost));
+          }
+          buffer.append(layout);
+        }
+        for (const out of lines || []) {
+          if (mine !== token) return false;
+          output.append(row(out.segments, out.className));
+          if (!instant) await sleep(PACE.line);
+        }
+        return mine === token;
+      };
+
       for (const block of spec.blocks) {
         if (mine !== token) return;
         buffer.append(row(prompt(spec.cwd, spec.branch), "t-prompt-row"));
@@ -595,10 +616,12 @@ export function createTerminal(buffer, options) {
           cmd.replaceChildren(block.cmd.slice(0, block.cmd.length - block.link.text.length));
           fill(cmd, [[block.link.text, "", block.link.href]]);
         }
-        for (const out of block.out || []) {
-          if (mine !== token) return;
-          buffer.append(row(out.segments, out.className));
-          if (!instant) await sleep(PACE.line);
+        if (block.rows) {
+          for (const entry of block.rows) {
+            if (!(await appendOutput(entry.out, entry.side, entry))) return;
+          }
+        } else if (!(await appendOutput(block.out, block.side, block))) {
+          return;
         }
         if (block.mount && mine === token) {
           const host = make("div", "t-mount");

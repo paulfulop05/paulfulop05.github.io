@@ -39,27 +39,68 @@ body {
   display: block;
 }
 
-.brand {
+.breadcrumb-path {
   position: absolute;
   left: var(--cell-w);
+  right: calc(6 * var(--cell-w) + 68px);
   top: calc(3 * var(--cell-h));
-  gap: var(--cell-w);
-  min-height: 0;
-  color: var(--ink);
-  font: 400 12px/13px "Plex Mono", ui-monospace, monospace;
-  letter-spacing: 0;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  font: inherit;
+  line-height: 1;
+  white-space: nowrap;
 }
 
-.brand svg {
-  width: calc(2 * var(--cell-w));
-  height: 12px;
-}
-
-.brand::after,
 .switch a::after {
   content: "";
   position: absolute;
   inset: -16px -8px;
+}
+
+.breadcrumb-segment {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.breadcrumb-segment.is-home {
+  flex: 0 0 auto;
+  color: var(--fn);
+}
+
+.breadcrumb-segment.is-current {
+  flex: 1 1 auto;
+  color: var(--ink);
+}
+
+.breadcrumb-segment:hover,
+.breadcrumb-segment:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.breadcrumb-separator {
+  flex: 0 0 auto;
+  padding: 0 0.2em;
+  color: var(--dim);
+}
+
+.breadcrumb-before-ellipsis,
+.breadcrumb-ellipsis {
+  display: none;
+}
+
+.breadcrumb-ellipsis {
+  flex: 0 0 auto;
+  color: var(--dim);
 }
 
 .switch {
@@ -128,7 +169,7 @@ body {
 .tree-list,
 .tree-children {
   margin: 0;
-  padding: 3px 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -140,25 +181,26 @@ body {
 }
 
 .tree-children {
-  padding-block: 0;
-  padding-left: 12px;
+  padding: 0;
 }
 
 .tree-row {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 0;
   width: 100%;
   min-width: 0;
-  height: 18px;
-  padding: 0 3px;
+  height: 1.75rem;
+  min-height: 1.75rem;
+  margin: 0;
+  padding: 0;
   overflow: hidden;
   border: 0;
   background: transparent;
   color: var(--dim);
   font: inherit;
   font-size: 12px;
-  line-height: 18px;
+  line-height: 1.75rem;
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -169,48 +211,66 @@ body {
   color: var(--ink);
 }
 
-.tree-arrow {
+.tree-guide-cell,
+.tree-connector-cell {
   position: relative;
-  flex: 0 0 8px;
-  width: 4px;
-  height: 4px;
-  margin-left: 2px;
-  border-right: 1px solid var(--dim);
-  border-bottom: 1px solid var(--dim);
-  transform: rotate(-45deg);
+  flex: 0 0 1.25rem;
+  width: 1.25rem;
+  height: 1.75rem;
+  box-sizing: border-box;
 }
 
-.tree-arrow[data-expanded="true"] {
-  transform: rotate(45deg);
+.tree-guide-cell.is-continuing::before,
+.tree-connector-cell::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--dim);
+  content: "";
+  transform: translateX(-50%);
 }
 
-.tree-arrow-empty {
-  border: 0;
-  transform: none;
+.tree-connector-cell.is-last::before {
+  bottom: 50%;
+}
+
+.tree-connector-cell::after {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 50%;
+  height: 1px;
+  background: var(--dim);
+  content: "";
 }
 
 .tree-icon {
   display: block;
-  flex: 0 0 12px;
-  width: 12px;
-  height: 12px;
+  flex: 0 0 1.25rem;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .tree-folder-icon {
   background-color: var(--fn);
-  -webkit-mask: url("assets/icons/folder.svg") center / contain no-repeat;
-  mask: url("assets/icons/folder.svg") center / contain no-repeat;
+  -webkit-mask: url("assets/icons/folder.svg") center / 12px 12px no-repeat;
+  mask: url("assets/icons/folder.svg") center / 12px 12px no-repeat;
 }
 
 .tree-file-icon {
   background-color: var(--ty);
-  -webkit-mask: url("assets/icons/file.svg") center / contain no-repeat;
-  mask: url("assets/icons/file.svg") center / contain no-repeat;
+  -webkit-mask: url("assets/icons/file.svg") center / 12px 12px no-repeat;
+  mask: url("assets/icons/file.svg") center / 12px 12px no-repeat;
 }
 
 .tree-name {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tree-file[aria-current="page"] {
@@ -1174,6 +1234,152 @@ a.md-link:hover {
   margin-bottom: 0;
 }
 
+.t-side-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 30%);
+  align-items: start;
+  gap: calc(3 * var(--cell-w));
+  margin: 0 calc(2 * var(--cell-w)) var(--cell-h);
+}
+
+.t-side-copy {
+  min-width: 0;
+}
+
+.t-work-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  column-gap: 1rem;
+  max-width: 60rem;
+  margin: 0;
+  padding: 1.75rem 0;
+  border-bottom: 1px solid var(--dim);
+}
+
+.t-work-row.has-work-icon {
+  grid-template-columns: minmax(0, 1fr) 7rem;
+}
+
+.t-work-copy {
+  min-width: 0;
+}
+
+.t-work-icon {
+  width: 7rem;
+  max-width: 100%;
+}
+
+.t-work-icon-body {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  place-items: center;
+  padding: 0.55rem;
+  box-sizing: border-box;
+}
+
+.t-work-icon-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.t-side-image {
+  --cell-w: 8px;
+  --cell-h: 8px;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--dim) 42%, transparent);
+  background: color-mix(in srgb, var(--line) 55%, var(--bg));
+  transition: border-color 150ms ease;
+}
+
+.t-side-image.is-profile-active {
+  border-color: var(--accent);
+}
+
+.profile-title {
+  display: block;
+  padding: 4px 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--dim) 32%, transparent);
+  color: var(--dim);
+  font-size: 11px;
+}
+
+.profile-viewport {
+  position: relative;
+  overflow: hidden;
+}
+
+.t-ascii-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 6px;
+  box-sizing: border-box;
+  filter: brightness(0.68) saturate(0.72);
+}
+
+.profile-light {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  filter: brightness(1.5) saturate(1.3);
+  opacity: 0;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(circle 120px at var(--x, -1000px) var(--y, -1000px), var(--ink) 0 62%, transparent 100%);
+  mask-image: radial-gradient(circle 120px at var(--x, -1000px) var(--y, -1000px), var(--ink) 0 62%, transparent 100%);
+}
+
+.profile-viewport .profile-light {
+  transition: opacity 100ms ease;
+}
+
+.has-profile-pointer .profile-light {
+  opacity: 1;
+}
+
+.profile-cursor {
+  position: absolute;
+  z-index: 1;
+  width: var(--cell-w);
+  height: var(--cell-h);
+  background: var(--accent);
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.profile-status {
+  display: flex;
+  min-height: 22px;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--line);
+  color: var(--ink);
+  font-size: 11px;
+}
+
+.profile-mode {
+  align-self: stretch;
+  padding: 4px 8px;
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.profile-position {
+  padding: 0 8px;
+}
+
+@media (hover: hover) {
+  .t-side-image:hover {
+    border-color: var(--accent);
+  }
+}
+
 .rackview {
   --strip: 26px;
   --strip-gap: 4px;
@@ -1749,6 +1955,14 @@ a.md-link.t-org:hover {
 }
 
 @media (max-width: 700px) {
+  .t-side-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .t-side-image {
+    width: min(100%, 300px);
+  }
+
   .arc-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 24px 10px;
@@ -1815,6 +2029,14 @@ a.md-link.t-org:hover {
 }
 
 @media (max-width: 700px) {
+  .t-work-row.has-work-icon {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .t-work-icon {
+    width: 5rem;
+    margin-top: 1rem;
+  }
   .editor {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: calc(2 * var(--cell-h)) minmax(0, 1fr);
@@ -1836,15 +2058,6 @@ a.md-link.t-org:hover {
 
   .tab-dir {
     color: var(--fn);
-  }
-
-  .tab-file {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    color: var(--ink);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .tab-toggle {
@@ -1939,8 +2152,17 @@ a.md-link.t-org:hover {
     margin-right: 0;
   }
 
-  .brand span {
-    display: inline;
+}
+
+@media (max-width: 460px) {
+  .breadcrumb-path.has-middle .breadcrumb-before-ellipsis,
+  .breadcrumb-path.has-middle .breadcrumb-ellipsis {
+    display: inline-flex;
+  }
+
+  .breadcrumb-path.has-middle .breadcrumb-middle,
+  .breadcrumb-path.has-middle .breadcrumb-middle-separator {
+    display: none;
   }
 }
 
@@ -1964,6 +2186,19 @@ a.md-link.t-org:hover {
   .term-shot video,
   .t-play {
     transition: none;
+  }
+
+  .t-side-image,
+  .profile-viewport .profile-light {
+    transition: none;
+  }
+
+  .t-ascii-art {
+    filter: none;
+  }
+
+  .profile-light {
+    display: none;
   }
 
   .t-run {

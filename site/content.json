@@ -1,6 +1,6 @@
 {
  "owner": "paulfulop05",
- "fetchedAt": "2026-11-30T23:06:03.852Z",
+ "fetchedAt": "2026-12-01T18:11:03.596Z",
  "about": {
   "repo": "paulfulop05",
   "lines": [
@@ -439,11 +439,12 @@
  },
  "work": [
   {
-   "when": "2026 – present",
+   "when": "09/2026 – 11/2026",
    "title": "Practice Program",
    "org": "Cloudflight",
    "where": "Cluj-Napoca",
    "desc": "Over three months in Cloudflight’s INTEGRA practice program, I built software inside an agile team. I worked on the backend with Java, Spring Boot, and PostgreSQL, and the frontend in Angular. Along the way, I also learned Docker, Flyway (and why database migrations matter) and got much more comfortable with using Git in a team.",
+   "icon": "assets/icons/cloudflight.svg",
    "url": "https://www.cloudflight.io/en/"
   },
   {
@@ -452,6 +453,7 @@
    "org": "UBB FMI",
    "where": "Cluj-Napoca",
    "desc": "Studying at Babeș-Bolyai University, Faculty of Mathematics and Computer Science. Coursework covers operating systems, networks, databases, web programming, software engineering, data structures, algorithms, and machine learning.",
+   "icon": "assets/icons/UBB.svg",
    "url": "https://www.cs.ubbcluj.ro/"
   },
   {
@@ -460,6 +462,7 @@
    "org": "CNLR",
    "where": "Bistrița",
    "desc": "Studied computer science and mathematics at Colegiul Național Liviu Rebreanu, building a base in C++, C#, .NET, SQL, algorithms, and object-oriented programming.",
+   "icon": "assets/icons/CNLR.svg",
    "url": "https://www.cnlr.ro/"
   }
  ],

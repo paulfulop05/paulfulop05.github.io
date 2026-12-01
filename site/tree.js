@@ -37,19 +37,31 @@ export function createTree(host, { nodes, initial, onSelect }) {
 
   function paint() {
     list.replaceChildren();
-    const render = (branch, parent) => {
-      for (const node of branch) {
+    const render = (branch, parent, ancestors = []) => {
+      branch.forEach((node, index) => {
         const item = make("li", "tree-item");
         item.setAttribute("role", "treeitem");
+        const last = index === branch.length - 1;
+        const appendGuides = (button) => {
+          for (const isLast of ancestors.slice(0, -1)) {
+            const guide = make("span", `tree-guide-cell${isLast ? "" : " is-continuing"}`);
+            guide.setAttribute("aria-hidden", "true");
+            button.append(guide);
+          }
+          if (ancestors.length) {
+            const connector = make("span", `tree-connector-cell${last ? " is-last" : ""}`);
+            connector.setAttribute("aria-hidden", "true");
+            button.append(connector);
+          }
+        };
         if (node.children) {
           const button = make("button", "tree-row tree-folder");
           button.type = "button";
           button.dataset.folder = node.label;
+          button.title = node.label;
           button.setAttribute("aria-expanded", String(Boolean(node.expanded)));
-          const arrow = make("span", "tree-arrow");
-          arrow.setAttribute("aria-hidden", "true");
-          arrow.dataset.expanded = String(Boolean(node.expanded));
-          button.append(arrow, icon("folder"), make("span", "tree-name", node.label));
+          appendGuides(button);
+          button.append(icon("folder"), make("span", "tree-name", node.label));
           button.addEventListener("click", () => {
             node.expanded = !node.expanded;
             paint();
@@ -59,7 +71,7 @@ export function createTree(host, { nodes, initial, onSelect }) {
           if (node.expanded) {
             const nested = make("ul", "tree-children");
             nested.setAttribute("role", "group");
-            render(node.children, nested);
+            render(node.children, nested, [...ancestors, last]);
             item.append(nested);
           }
         } else {
@@ -67,8 +79,10 @@ export function createTree(host, { nodes, initial, onSelect }) {
           button.type = "button";
           button.tabIndex = node.entry === focused ? 0 : -1;
           button.dataset.entry = node.entry.id;
+          button.title = node.label;
           button.setAttribute("aria-current", node.entry === active ? "page" : "false");
-          button.append(make("span", "tree-arrow tree-arrow-empty"), icon("file"), make("span", "tree-name", node.label));
+          appendGuides(button);
+          button.append(icon("file"), make("span", "tree-name", node.label));
           button.addEventListener("focus", () => {
             focused = node.entry;
             updateActive();
@@ -82,7 +96,7 @@ export function createTree(host, { nodes, initial, onSelect }) {
           item.append(button);
         }
         parent.append(item);
-      }
+      });
     };
     render(nodes, list);
   }

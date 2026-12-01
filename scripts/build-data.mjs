@@ -351,7 +351,7 @@ write("site/content.json", {
   palettes,
   themeStats: {},
   themeThumbs,
-  work: CONFIG.work || [],
+  work: (CONFIG.work || []).map((item) => ({ ...item, icon: item.icon || null })),
   talks: CONFIG.talks || [],
   links: CONFIG.links || [],
   more: MORE,

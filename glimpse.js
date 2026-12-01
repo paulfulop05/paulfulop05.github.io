@@ -1,8 +1,8 @@
 import { prefersStill, onWidthResize, rng } from "/intros/shared/common.js";
 
-const FONT_PX = 12;
-const CELL_W = 7.2;
-const CELL_H = 13;
+const FONT_PX = 15;
+const CELL_W = 9;
+const CELL_H = 16.25;
 const cellX = (c) => Math.round(c * CELL_W);
 const TILE_COLS = 40;
 const TILE_ROWS = 13;
@@ -29,12 +29,12 @@ const NOTE_TEXT = "// cs student. i like coding.";
 const touchMode = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 // Bump when wall.json or wall.txt changes; browsers may keep fetched copies after a hard refresh.
 const WALL_ASSET_V = "20261123-wall";
-const EYE_GLYPH_PX = 5.5;
+const EYE_GLYPH_PX = 6.9;
 const EM_TOP = 1025 / 1300;
 const GLYPH_Y = 1 + FONT_PX * EM_TOP;
 const EYE = { upper: 0.47, lower: 0.37, iris: 0.33, reach: 0.5, rise: 0.14 };
 const IRIS_ZOOM = { response: 0.8, near: 0.92, far: 1.15, span: 2000, locked: 0.9, pulse: 1.12, pulseMs: 320 };
-const DEFAULT_THEME = "blackmoney";
+const DEFAULT_THEME = "slate";
 const FROST = { blur: 1.6, tint: 0.85, ms: 250 };
 const EYE_GLYPH_W = EYE_GLYPH_PX * 0.6;
 const EYE_GLYPH_H = EYE_GLYPH_PX * 1.08;
@@ -44,7 +44,7 @@ const KEY_SCALES = [1, 0.9, 0.8, 0.7, 0.62];
 const TYPE_FOCUS_MS = 1400;
 const POINTER_LOCK_MS = 2500;
 const DIVE = { count: 6000, phone: 3000, buckets: 10, ms: 1700 };
-const VIEW = { cols: 112, top: 0.12, min: 18, ramp: 2 };
+const VIEW = { top: 0.12, min: 18, ramp: 2 };
 const BOOT = { command: "nvim ~/Projects", blinks: 3, reveal: 700 };
 const EDIT = { scrolloff: 3, wipe: [4, 12] };
 const VISITOR_IDLE_MS = 5000;
@@ -92,9 +92,8 @@ const HAND_LINKS = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 
 
 const wallCanvas = document.querySelector(".wall");
 const tileCanvas = document.querySelector(".tile");
-const zoneNodes = [".brand", ".switch", ".enter", ".note", ".theme-key"].map((selector) => document.querySelector(selector));
+const zoneNodes = [".brand", ".switch", ".enter", ".note"].map((selector) => document.querySelector(selector));
 const enterLink = document.querySelector(".enter");
-const themeKey = document.querySelector(".theme-key");
 const statusLine = document.querySelector(".status");
 const cmdLine = document.querySelector(".cmdline");
 const paneStatus = document.querySelector(".pane-status");
@@ -136,7 +135,6 @@ let visitorSession = null;
 let lastVisitorKeyAt = -Infinity;
 let layoutMap = null;
 let lastStep = 0;
-let picker = null;
 let unruly = new Set();
 let fadeTimer = 0;
 const flux = { tick: 0, cells: new Map(), dirty: new Set(), timer: 0 };
@@ -305,7 +303,7 @@ function advance(s, dt) {
 
 function columnOf(width) {
   const margin = width <= 380 ? 16 : width <= 800 ? 20 : width <= 1100 ? 36 : 64;
-  const inner = Math.min(width - 2 * margin, 1312, Math.round(VIEW.cols * CELL_W));
+  const inner = width - 2 * margin;
   return [(width - inner) / 2, (width + inner) / 2];
 }
 
@@ -363,7 +361,7 @@ function renderPane(pane, from = 0) {
 }
 
 function chromeRow() {
-  return Math.floor(Math.min(wall.height, ...[noteLine, enterLink, themeKey].filter(Boolean).map((node) => node.getBoundingClientRect().top)) / CELL_H);
+  return Math.floor(Math.min(wall.height, ...[noteLine, enterLink].filter(Boolean).map((node) => node.getBoundingClientRect().top)) / CELL_H);
 }
 
 function bandFor(floor) {
@@ -535,7 +533,7 @@ function showCursor() {
   const pane = wall.panes[0];
   const r = screenRow(editor.row);
   const c = pane.codeC0 + editor.col;
-  const ok = r >= wall.band[0] && r <= wall.band[1] && c < pane.codeC1 && !boot.active && !leaving && !visitorSession && !picker && !inObject(c, r);
+  const ok = r >= wall.band[0] && r <= wall.band[1] && c < pane.codeC1 && !boot.active && !leaving && !visitorSession && !inObject(c, r);
   const caret = ghostCaret();
   caret.block = editor.mode !== "INSERT";
   if (ok) placeCaret(caret, r, c, true);
@@ -697,11 +695,6 @@ function renderWall() {
     enterLink.style.top = `${(rows - 3) * CELL_H}px`;
   }
   let groupStart = enterLink ? span[1] - 5 - Math.round(enterLink.getBoundingClientRect().width / CELL_W) : span[1];
-  if (themeKey) {
-    groupStart -= 2 + Math.round(themeKey.getBoundingClientRect().width / CELL_W);
-    themeKey.style.left = `${Math.round(groupStart * CELL_W)}px`;
-    themeKey.style.top = `${(rows - 3) * CELL_H}px`;
-  }
   let noteRoom = span[1] - span[0] - 10;
   if (noteLine) {
     const noteEnd = span[0] + 5 + NOTE_TEXT.length + 1;
@@ -759,7 +752,6 @@ function renderWall() {
   listSources();
   placeStatus();
   showCursor();
-  if (picker) refreshPicker();
   loop();
 }
 
@@ -796,7 +788,6 @@ function busyRows() {
     if (tile.painted) span(tile.painted[1], tile.painted[3] - tile.painted[1] + 1);
   }
   for (const r of visitorSession?.saved.keys() || []) rows.add(r);
-  if (picker?.at) span(picker.at.r0, picker.at.H);
   return rows;
 }
 
@@ -827,7 +818,6 @@ function lit(c, r) {
 
 function bars() {
   const list = [];
-  if (picker?.at && picker.items.length) list.push([picker.at.r0 + 3 + picker.index - picker.top, picker.at.c0 + 1, picker.at.c0 + picker.at.W - 1]);
   if (hover && !(object && object.pane === hover.pane && hover.r >= object.r0 && hover.r < object.r0 + object.h)) list.push([hover.r, hover.pane.c0, hover.pane.codeC1]);
   if (tile?.state === "seed") list.push([tile.line, tile.col, tile.col + TILE_COLS]);
   return list;
@@ -1522,7 +1512,7 @@ function stopCycle() {
 
 function calmNow() {
   const now = performance.now();
-  return Boolean(wall) && !leaving && !document.hidden && !prefersStill() && !drag && !picker && !visitorSession && now - lastScrollAt > 1500 && now - lastVisitorKeyAt > 4000;
+  return Boolean(wall) && !leaving && !document.hidden && !prefersStill() && !drag && !visitorSession && now - lastScrollAt > 1500 && now - lastVisitorKeyAt > 4000;
 }
 
 function until(test, alive, limit) {
@@ -1892,7 +1882,7 @@ function finishClose(now) {
 }
 
 function canOpen(now) {
-  return Boolean(wall) && !tile && !object && !drag && !picker && !leaving && !boot.active && !(message && !message.done) && now > eyeRestUntil && now - lastScrollAt > 1200;
+  return Boolean(wall) && !tile && !object && !drag && !leaving && !boot.active && !(message && !message.done) && now > eyeRestUntil && now - lastScrollAt > 1200;
 }
 
 function watch(r, c) {
@@ -2590,168 +2580,6 @@ async function ghostTerminal(token) {
   return true;
 }
 
-function placePicker() {
-  const W = Math.min(46, wall.span[1] - wall.span[0] - 4);
-  const H = 13;
-  const floor = wall.band[1] + 1;
-  let r0 = clamp(floor - H, 2, Math.max(2, wall.rows - H - 2));
-  while (r0 > 2 && wall.fade[r0 + H - 1] < 0.8) r0--;
-  const c0 = Math.round((wall.span[0] + wall.span[1]) / 2 - W / 2);
-  picker.at = { r0, c0, W, H };
-  picker.saved = new Map();
-  for (let r = r0; r < r0 + H; r++) picker.saved.set(r, rangeCells(r, c0, c0 + W));
-}
-
-function inPicker(c, r) {
-  const t = picker?.at;
-  return Boolean(t) && r >= t.r0 && r < t.r0 + t.H && c >= t.c0 && c < t.c0 + t.W;
-}
-
-function pickerItems() {
-  const needle = picker.filter.toLowerCase();
-  return visit.themes.filter((theme) => theme.name.toLowerCase().includes(needle));
-}
-
-function drawPicker() {
-  const p = picker;
-  const { r0, c0, W, H } = p.at;
-  const dim = visit.tints.comment || visit.tints.text;
-  for (let r = r0; r < r0 + H; r++) {
-    for (let c = c0; c < c0 + W; c++) {
-      const top = r === r0;
-      const bottom = r === r0 + H - 1;
-      let ch = " ";
-      if (top || bottom) ch = c === c0 ? (top ? "╭" : "╰") : c === c0 + W - 1 ? (top ? "╮" : "╯") : "─";
-      else if (c === c0 || c === c0 + W - 1) ch = "│";
-      paint(r, c, ch, ch === " " ? KIND_ALPHA.ident : 0.34, visit.tints.text);
-    }
-  }
-  paintText(r0, c0 + 2, " colorscheme ", 0.62, visit.tints.text);
-  const input = `:${p.filter}`;
-  paintText(r0 + 1, c0 + 2, input, 0.95, INK, W - 4);
-  const rows = H - 5;
-  p.top = clamp(p.index - Math.floor(rows / 2), 0, Math.max(0, p.items.length - rows));
-  for (let k = 0; k < rows; k++) {
-    const theme = p.items[p.top + k];
-    if (!theme) continue;
-    const r = r0 + 3 + k;
-    const chosen = p.top + k === p.index;
-    if (chosen) paint(r, c0 + 2, "›", 0.95, visit.accent);
-    paintText(r, c0 + 4, theme.name, chosen ? 0.95 : 0.55, visit.tints.text, 16);
-    ["keyword", "string", "number", "function", "type", "comment"].forEach((kind, n) => {
-      const hex = theme.kinds[kind] || theme.kinds.text;
-      paint(r, c0 + 21 + n, "█", 0.92, rgb(hex));
-    });
-    if (theme.light) paintText(r, c0 + 29, "light", 0.4, dim);
-  }
-  if (!p.items.length) paintText(r0 + 3, c0 + 4, "no match", 0.4, dim);
-  const count = ` ${p.items.length ? p.index + 1 : 0}/${p.items.length} `;
-  paintText(r0 + H - 1, c0 + W - 2 - count.length, count, 0.5, visit.tints.text);
-  repaint(c0, r0, c0 + W - 1, r0 + H - 1);
-  placeCaret(p.caret, r0 + 1, c0 + 2 + [...input].length);
-  typing = { r: r0 + 1, c: c0 + 2 + [...input].length, at: performance.now() };
-}
-
-function showPickerTheme() {
-  const theme = picker.items[picker.index];
-  if (!theme || theme === visit.theme) {
-    drawPicker();
-    return;
-  }
-  closeNow();
-  useTheme(theme);
-  renderWall();
-}
-
-function refreshPicker() {
-  picker.caret = picker.caret && carets.has(picker.caret) ? picker.caret : makeCaret();
-  placePicker();
-  drawPicker();
-}
-
-function openPicker() {
-  if (!wall || leaving || picker) return;
-  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-  abortGhost();
-  endObject();
-  clearTimeout(dwellTimer);
-  dwellTimer = 0;
-  setHover(null);
-  picker = { filter: "", index: 0, top: 0, items: [], original: visit.theme, caret: makeCaret(), at: null, saved: null };
-  hideCursor();
-  picker.items = pickerItems();
-  picker.index = Math.max(0, picker.items.indexOf(visit.theme));
-  placePicker();
-  drawPicker();
-  loop();
-}
-
-function closePicker(keep) {
-  const p = picker;
-  if (!p) return;
-  picker = null;
-  dropCaret(p.caret);
-  if (keep && p.original !== visit.theme) cmdSay(`:colorscheme ${visit.theme.name}`);
-  if (!keep && p.original !== visit.theme) {
-    closeNow();
-    useTheme(p.original);
-    renderWall();
-    return;
-  }
-  for (const [r, cells] of p.saved) {
-    cells.forEach(([ch, alpha, tint], k) => morph(r * wall.cols + p.at.c0 + k, ch, alpha, ri(3, 10), tint));
-  }
-  flushDirty();
-  repaint(p.at.c0, p.at.r0, p.at.c0 + p.at.W - 1, p.at.r0 + p.at.H - 1);
-  showCursor();
-}
-
-function pickerKey(event) {
-  const p = picker;
-  const move = { ArrowDown: 1, ArrowUp: -1, Tab: event.shiftKey ? -1 : 1 }[event.key];
-  if (event.key === "Escape") {
-    closePicker(false);
-  } else if (event.key === "Enter") {
-    pressKey("Enter");
-    closePicker(true);
-  } else if (move) {
-    if (!p.items.length) return;
-    pressKey(event.code, event.shiftKey);
-    p.index = (p.index + move + p.items.length) % p.items.length;
-    showPickerTheme();
-  } else if (event.key === "Backspace") {
-    pressKey("Backspace");
-    if (!p.filter) {
-      closePicker(false);
-      return;
-    }
-    p.filter = p.filter.slice(0, -1);
-    p.items = pickerItems();
-    p.index = Math.max(0, p.items.indexOf(visit.theme));
-    drawPicker();
-  } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
-    pressKey(event.code, event.shiftKey);
-    p.filter += event.key;
-    p.items = pickerItems();
-    p.index = 0;
-    showPickerTheme();
-  }
-}
-
-function pickerClick(x, y) {
-  const c = Math.floor(x / CELL_W);
-  const r = Math.floor(y / CELL_H);
-  if (!inPicker(c, r)) {
-    closePicker(true);
-    return;
-  }
-  const k = r - picker.at.r0 - 3;
-  if (k < 0 || k >= picker.at.H - 5 || !picker.items[picker.top + k]) return;
-  picker.index = picker.top + k;
-  showPickerTheme();
-  closePicker(true);
-}
-
 function tryEye(now) {
   if (tile || leaving || !wall || document.hidden) return;
   if (object) endObject();
@@ -3275,7 +3103,7 @@ function lineAt(x, y) {
   if (r < 0 || r >= wall.rows || c < 0 || c >= wall.cols) return null;
   if (wall.fade[r] < 0.35 || r > wall.revealed) return null;
   if (wall.blocked.some((z) => x >= z.x0 && x < z.x1 && y >= z.y0 && y < z.y1)) return null;
-  if (inObject(c, r) || inTerminal(c, r) || inPicker(c, r)) return null;
+  if (inObject(c, r) || inTerminal(c, r)) return null;
   const pane = paneAt(c);
   const shown = pane && rowOf(pane, r);
   const row = shown?.cont || shown;
@@ -3366,10 +3194,6 @@ function fling(ended, now) {
 }
 
 function tap(x, y) {
-  if (picker) {
-    pickerClick(x, y);
-    return;
-  }
   const line = lineAt(x, y);
   setHover(line, false);
   clearTimeout(hoverTimer);
@@ -3443,10 +3267,6 @@ window.addEventListener("pointercancel", (event) => {
 
 wallCanvas.addEventListener("click", (event) => {
   if (lastPointerType !== "mouse" || event.button !== 0 || leaving || !wall) return;
-  if (picker) {
-    pickerClick(event.clientX, event.clientY);
-    return;
-  }
   const line = lineAt(event.clientX, event.clientY);
   if (line) startObject(line);
   else if (!inObject(Math.floor(event.clientX / CELL_W), Math.floor(event.clientY / CELL_H))) exitObject();
@@ -3457,10 +3277,6 @@ window.addEventListener(
   (event) => {
     if (!wall || leaving || event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
     if (boot.active) finishBoot();
-    if (picker) {
-      event.preventDefault();
-      return;
-    }
     event.preventDefault();
     const pane = paneNear(clamp(Math.floor(event.clientX / CELL_W), 0, wall.cols - 1));
     const rows = event.deltaMode === 1 ? event.deltaY : event.deltaMode === 2 ? event.deltaY * (wall.rows - 4) : event.deltaY / CELL_H;
@@ -3635,12 +3451,6 @@ async function leave(href) {
   window.location.href = href;
 }
 
-themeKey?.addEventListener("click", (event) => {
-  event.preventDefault();
-  if (picker) closePicker(true);
-  else openPicker();
-});
-
 enterLink?.addEventListener("click", (event) => {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
@@ -3652,11 +3462,6 @@ document.addEventListener("keydown", (event) => {
   if (boot.active && event.key !== "Enter") finishBoot();
   const active = document.activeElement;
   const free = !active || active === document.body || active === document.documentElement;
-  if (picker && free) {
-    event.preventDefault();
-    pickerKey(event);
-    return;
-  }
   if (event.key === "Escape" && visitorSession && free) {
     event.preventDefault();
     endVisitor(true);
@@ -3671,11 +3476,6 @@ document.addEventListener("keydown", (event) => {
   if (!free || !wall || leaving || event.ctrlKey || event.metaKey || event.altKey) return;
   if ((event.key.length === 1 || event.key === "Backspace") && !event.isComposing) {
     event.preventDefault();
-    if (event.key === ":" && !visitorSession) {
-      pressKey(event.code, event.shiftKey);
-      openPicker();
-      return;
-    }
     visitorKey(event);
     return;
   }
@@ -3704,7 +3504,6 @@ document.addEventListener("visibilitychange", () => {
   closeNow();
   endObject();
   endVisitor(false);
-  closePicker(true);
   if (keyboard) {
     keyboard.vis.value = 0;
     keyboard.vis.target = 0;

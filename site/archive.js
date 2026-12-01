@@ -55,11 +55,6 @@ export function createArchive(host, themes, { stats = {}, thumbs = {}, current =
       img.height = 360;
       const meta = make("span", "arc-meta");
       meta.append(make("span", "arc-name", theme.name));
-      if (data) {
-        const badge = make("span", "arc-stars", "stars");
-        badge.append(make("b", "", String(data.stars)));
-        meta.append(badge);
-      }
       const swatches = make("span", "arc-sw");
       for (const color of theme.palette.slice(0, 8)) {
         const chip = make("i");

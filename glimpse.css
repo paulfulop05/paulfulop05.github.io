@@ -1,10 +1,10 @@
 body {
-  --bg: #050505;
-  --ink: #ebe6db;
-  --dim: #6d6b66;
-  --chrome: #a9a49a;
-  --cell-w: 7.2px;
-  --cell-h: 13px;
+  --bg: #111214;
+  --ink: #d6d8dc;
+  --dim: #666b73;
+  --chrome: #a5a7aa;
+  --cell-w: 9px;
+  --cell-h: 16.25px;
 }
 
 .wall {
@@ -33,7 +33,7 @@ body {
   margin: 0;
   background: var(--line, var(--bg));
   color: var(--chrome);
-  font: 400 12px/13px "Plex Mono", ui-monospace, monospace;
+  font: 400 15px/16.25px "Plex Mono", ui-monospace, monospace;
   letter-spacing: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -75,7 +75,7 @@ body {
   height: var(--cell-h);
   margin: 0;
   color: var(--ink);
-  font: 400 12px/13px "Plex Mono", ui-monospace, monospace;
+  font: 400 15px/16.25px "Plex Mono", ui-monospace, monospace;
   letter-spacing: 0;
   white-space: pre;
   overflow: hidden;
@@ -206,67 +206,6 @@ body {
   filter: brightness(1.18);
 }
 
-.theme-key {
-  position: absolute;
-  z-index: 6;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--cell-w);
-  margin: 0;
-  border: 0;
-  padding: 0;
-  background: none;
-  color: var(--chrome);
-  font: 400 12px/13px "Plex Mono", ui-monospace, monospace;
-  letter-spacing: 0;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.theme-key:hover {
-  color: var(--ink);
-}
-
-.command-glyph {
-  position: relative;
-  display: inline-block;
-  width: 14px;
-  height: 10px;
-  flex: none;
-  color: var(--accent, var(--ink));
-}
-
-.command-glyph::before {
-  position: absolute;
-  top: 1px;
-  left: 1px;
-  width: 5px;
-  height: 5px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  content: "";
-  transform: rotate(-45deg);
-}
-
-.command-glyph::after {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 6px;
-  height: 2px;
-  background: currentColor;
-  content: "";
-}
-
-.theme-key .command-glyph {
-  margin-top: -1px;
-}
-
-.theme-key:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 4px;
-}
-
 .enter:focus-visible {
   outline-offset: 4px;
 }
@@ -289,8 +228,7 @@ body {
 .brand,
 .switch,
 .note,
-.enter,
-.theme-key {
+.enter {
   transition: opacity 320ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -298,7 +236,6 @@ body {
 .is-leaving .switch,
 .is-leaving .note,
 .is-leaving .enter,
-.is-leaving .theme-key,
 .is-leaving .glass,
 .is-leaving .status,
 .is-leaving .cmdline {

@@ -81,7 +81,6 @@
       "githubRepo": "paulfulop05/Toy_Language_Interpreter",
       "shots": ["shots/tli.png"],
       "stack": ["Java", "JavaFX", "MVC"],
-      "stars": 2,
       "url": "https://github.com/paulfulop05/Toy_Language_Interpreter"
     },
     {
@@ -92,7 +91,6 @@
       "githubRepo": "paulfulop05/Chess-Game",
       "shots": ["shots/chess.png"],
       "stack": ["C#", ".NET"],
-      "stars": 1,
       "url": "https://github.com/paulfulop05/Chess-Game"
     },
     {
@@ -104,7 +102,6 @@
       "more": true,
       "shots": ["shots/psh.png"],
       "stack": ["C"],
-      "stars": 1,
       "url": "https://github.com/paulfulop05/psh"
     },
     {

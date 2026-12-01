@@ -1,6 +1,6 @@
 # dev-portfolio-template
 
-A Neovim-inspired developer portfolio template with an animated code-wall intro, interactive terminal-style editor, 8 built-in color themes, contribution calendar, and keyboard-first navigation (`j`/`k`, `:theme`, `enter`).
+A Neovim-inspired developer portfolio with an animated code-wall intro, interactive terminal-style editor, Slate color theme, contribution calendar, and keyboard-first navigation (`j`/`k`, `enter`).
 
 ## Run locally
 

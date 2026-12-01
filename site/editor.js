@@ -35,8 +35,7 @@ const load = (url) =>
     if (!response.ok) throw new Error(`${url}: ${response.status}`);
     return response.json();
   });
-const [content, themeData, snapshot, stack, months] = await Promise.all([load("content.json"), load("/themes.json"), load("/github-snapshot.json"), load("stack.json").catch(() => null), load("months.json").catch(() => null)]);
-const themes = themeData.themes;
+const [content, snapshot, stack, months] = await Promise.all([load("content.json"), load("/github-snapshot.json"), load("stack.json").catch(() => null), load("months.json").catch(() => null)]);
 const palettes = new Map(content.palettes.map((theme) => [key(theme.name), theme]));
 const days = snapshot.contributions.days;
 const stackIcons = new Map();
@@ -44,7 +43,7 @@ for (const item of [...(stack?.languages || []), ...(stack?.frameworks || []), .
   if (item.icon) stackIcons.set(item.name, item.icon);
 }
 const stackSegments = (names) => names.flatMap((name, index) => [
-  ...(index ? ["  ·  "] : [" "]),
+  ...(index ? ["  "] : [" "]),
   { icon: stackIcons.get(name), letter: name },
   " ",
   name,
@@ -86,7 +85,7 @@ const distance = (a, b) => {
 const chroma = (value) => Math.hypot(lab(value)[1], lab(value)[2]);
 const mix = (a, b, t) => `#${hex(a).map((v, n) => Math.round(v * (1 - t) + hex(b)[n] * t).toString(16).padStart(2, "0")).join("")}`;
 
-const DEFAULT_THEME = "blackmoney";
+const DEFAULT_THEME = "slate";
 const THEME_KEY = "paulfulop.scheme";
 const WORM_KEY = "paulfulop.worm";
 let currentTheme = DEFAULT_THEME;
@@ -172,14 +171,13 @@ function stackGroups() {
 const projectEntries = content.projects.map((project) => ({ id: project.repo, label: project.repo, kind: "project", data: project, parent: MORE.has(project.repo) ? "more" : OMARCHY.has(project.repo) ? "omarchy" : null }));
 const children = projectEntries.filter((entry) => entry.parent);
 const childrenOf = (id) => children.filter((entry) => entry.parent === id);
-const shipped = themes.filter((theme) => theme.included);
 const entries = [
   { id: "about", label: "whoami", kind: "about", tile: "about" },
+  { id: "help", label: "help", kind: "help" },
   ...projectEntries.filter((entry) => !entry.parent),
   { id: "work", label: "work/", kind: "work", tile: "work" },
   ...(childrenOf("more").length ? [{ id: "more", label: "more/", kind: "more" }] : []),
   ...(stack ? [{ id: "stack", label: "stack/", kind: "stack", tile: "stack" }] : []),
-  { id: "themes", label: "themes/", kind: "themes", tile: "themes" },
   ...children,
 ];
 const entryOf = (kind) => entries.find((entry) => entry.kind === kind);
@@ -197,7 +195,6 @@ const treeNodes = [
   },
   { label: "work.md", entry: entryOf("work") },
   ...(stack ? [{ label: "stack.md", entry: entryOf("stack") }] : []),
-  { label: "themes.md", entry: entryOf("themes") },
 ];
 
 const bar = createBar(barHost);
@@ -226,7 +223,7 @@ function markSeen() {
 document.addEventListener("visibilitychange", loadSeen);
 loadSeen();
 markSeen();
-const KEYS = { wide: "j/k files · ↩ open · : cmd", touch: "tap a file to open", closed: "tap ~/Projects ↓ to browse" };
+const KEYS = { wide: "j/k files · ↵ open · :help", touch: "tap a file · :help", closed: "tap ~/Projects ↓ · :help" };
 const paintKeys = () => bar.setKeys(narrow.matches ? (editor.classList.contains("is-tree-open") ? KEYS.touch : KEYS.closed) : KEYS.wide);
 paintKeys();
 
@@ -326,13 +323,6 @@ const num = (value) => fmt(value ?? 0).padStart(6);
 const fact = (label, value, extra = []) => ({ segments: [[pad(label), "t-key"], [num(value), "md-num"], ...extra] });
 const month = (iso) => iso.slice(0, 7);
 
-function starShare(stars) {
-  const total = snapshot.stars?.total || 0;
-  if (!total) return { share: 0, note: "" };
-  const share = Math.round((stars / total) * 100);
-  return { share: share || (stars ? 0.5 : 0), note: `  ${share || (stars ? "<1" : 0)}% of all stars` };
-}
-
 function room(used) {
   const style = getComputedStyle(buffer);
   const cell = parseFloat(style.getPropertyValue("--cell-w")) || 7.2;
@@ -402,20 +392,17 @@ function mountPreviews(project) {
 }
 
 function projectSpec(project) {
-  const { share, note } = starShare(project.stars || 0);
   const known = (value) => value !== null && value !== undefined;
   const prose = paragraphs(project.description).map((part, index) => ({ segments: [part], className: index ? "t-prose" : "t-prose t-lead" }));
   const more = bodyParagraphs(project).map((part) => ({ segments: [part], className: "t-prose" }));
   const out = [
     { segments: [[project.repo, "md-h md-h1"]] },
-    ...(project.tag ? [{ segments: [[project.tag, "t-dim"]] }] : []),
     ...prose,
     ...more,
     { segments: [" "] },
     ...(project.stack?.length ? [{ segments: [[pad("stack"), "t-key"], ...stackSegments(project.stack)] }] : []),
     linkLine("github", project.github),
     ...(project.url && project.url !== project.github ? [linkLine("live", project.url)] : []),
-    ...(known(project.stars) ? [fact("stars", project.stars, ["  ", ...gauge(share / 100, 17 + note.length), ...(note ? [[note, "t-dim"]] : [])])] : []),
     ...(known(project.forks) ? [fact("forks", project.forks)] : []),
     ...(known(project.watchers) ? [fact("watch", project.watchers)] : []),
     ...(known(project.commits) ? [fact("commits", project.commits)] : []),
@@ -459,8 +446,7 @@ function aboutSpec() {
         cmd: `fetch ${about.name}`,
         out: [
           fact("followers", snapshot.followers),
-          fact("stars", snapshot.stars.total, [[`  own ${fmt(snapshot.stars.own)} · marketplace ${fmt(snapshot.stars.marketplace)}`, "t-dim"]]),
-          fact("repos", snapshot.stars.repositoryCount),
+          fact("repos", snapshot.repositoryCount),
           fact("contribs", snapshot.contributions.total, [[`  ${snapshot.contributions.from} → ${snapshot.contributions.to}`, "t-dim"]]),
         ],
       },
@@ -500,33 +486,6 @@ function stackSpec() {
   };
 }
 
-
-function themesSpec() {
-  const out = [{ segments: [[pad("palettes"), "t-key"], [String(themes.length), "md-num"], ["  click one to recolor the editor", "t-dim"]] }];
-  return {
-    cwd: "~/themes",
-    branch: null,
-    blocks: [
-      { cmd: "fetch themes/", out },
-      {
-        cmd: "git log --graph themes/",
-        mount(host) {
-          const archive = createArchive(host, themes, {
-            stats: content.themeStats || {},
-            thumbs: content.themeThumbs || {},
-            current: themes.find((theme) => key(theme.slug) === currentTheme)?.slug,
-            viewport: buffer,
-            lightbox,
-            onPick(theme) {
-              if (applyTheme(theme.slug, true)) typeCmd(`:colorscheme ${key(theme.slug)}`);
-            },
-          });
-          return archive.destroy;
-        },
-      },
-    ],
-  };
-}
 
 function workSpec() {
   const jobs = (content.work || []).filter((item) => item.kind !== "talk");
@@ -596,7 +555,6 @@ function moreSpec() {
     ...list.flatMap((project) => {
       const out = [
         { segments: [[project.repo, "md-h"]], className: "t-job" },
-        ...(project.tag ? [{ segments: [[project.tag, "t-dim"]] }] : []),
         ...paragraphs(project.description).map((part) => ({ segments: [part], className: "t-prose" })),
         ...bodyParagraphs(project).map((part) => ({ segments: [part], className: "t-prose" })),
         ...(project.stack?.length ? [{ segments: [[pad("stack"), "t-key"], ...stackSegments(project.stack)] }] : []),
@@ -611,13 +569,39 @@ function moreSpec() {
   return { cwd: "~/P", branch: null, blocks };
 }
 
+function helpSpec() {
+  const line = (label, text) => ({ segments: [[label, "t-key"], ` ${text}`] });
+  return {
+    cwd: "~",
+    branch: null,
+    blocks: [
+      {
+        cmd: ":help",
+        out: [
+          { segments: [["Open a page", "md-h"]] },
+          line(":<project_name>", "opens that project directly. Use its name as shown in the tree, without .md (for example, :elderycare)."),
+          line(":<file_name>", "opens a section file without its extension, such as :whoami, :work, or :stack."),
+          line(":e <name>", "or :edit <name> does the same. :q returns to the intro."),
+          { segments: [" "] },
+          { segments: [["Navigate", "md-h"]] },
+          line("j / k", "or ↑ / ↓ moves through sidebar entries; press Enter to open the selected page."),
+          line("h / l", "or ← / → collapses or expands a folder in the sidebar."),
+          line("Tab", "switches focus between the sidebar and page content."),
+          line("In page content", "j / k scrolls, d / u moves by half a page, and g / G jumps to the top or bottom."),
+          line("Media", "← / → steps through items; Space toggles playback and Enter opens a larger view when available."),
+        ],
+      },
+    ],
+  };
+}
+
 function textOf(entry) {
   if (entry.kind === "work") return (content.work || []).map((item) => `${item.title} ${item.org || ""} ${item.desc || ""}`).join(" ");
   if (entry.kind === "talks") return (content.talks || []).map((item) => `${item.name} ${item.place} ${item.desc || ""}`).join(" ");
   if (entry.kind === "more") return childrenOf("more").map((child) => `${child.data.repo} ${child.data.description || ""}`).join(" ");
+  if (entry.kind === "help") return "Open pages with :<project_name> or :<file_name> without the extension. Navigate with j/k, arrows, h/l, Enter, and Tab.";
   if (entry.kind === "project") return [entry.data.repo, entry.data.description, entry.data.language, entry.data.lines.join(" ")].join(" ");
   if (entry.kind === "about") return content.about.lines.join(" ");
-  if (entry.kind === "themes") return themes.map((theme) => `${theme.name} ${theme.description}`).join(" ");
   const groups = stackGroups();
   return [...groups.languages, ...groups.frameworks, ...groups.tools, ...(stack.ai || []), ...stack.site, ...groups.concepts.map((name) => ({ name }))].map((item) => item.name).join(" ");
 }
@@ -626,9 +610,8 @@ function barView(entry) {
   if (entry.kind === "project") {
     const p = entry.data;
     const shown = (value) => (value === null || value === undefined ? "—" : fmt(value));
-    return [["STARS", shown(p.stars)], ["FORKS", shown(p.forks)], ["WATCH", shown(p.watchers)]];
+    return [["FORKS", shown(p.forks)], ["WATCH", shown(p.watchers)]];
   }
-  if (entry.kind === "themes") return [["THEMES", String(themes.length)], ["BUILT-IN", String(themes.filter((theme) => theme.included).length)]];
   if (entry.kind === "work") {
     const roles = (content.work || []).filter((item) => item.kind !== "talk");
     const years = roles.flatMap((item) => (item.when || "").match(/\d{4}/g) || []).map(Number);
@@ -636,11 +619,12 @@ function barView(entry) {
   }
   if (entry.kind === "talks") return [["TALKS", String((content.talks || []).length)], ["COUNTRIES", "4"], ["SINCE", "2022"]];
   if (entry.kind === "more") return [["PROJECTS", String(childrenOf("more").length)]];
+  if (entry.kind === "help") return [["COMMAND", ":help"], ["NAV", "j/k · arrows"]];
   if (entry.kind === "stack") {
     const groups = stackGroups();
     return [["LANGS", String(groups.languages.length)], ["FRAMEWORKS", String(groups.frameworks.length)], ["TOOLS", String(groups.tools.length)], ["CONCEPTS", String(groups.concepts.length)]];
   }
-  return [["REPOS", fmt(snapshot.stars.repositoryCount)], ["STARS", fmt(snapshot.stars.total)], ["FOLLOWERS", fmt(snapshot.followers)]];
+  return [["REPOS", fmt(snapshot.repositoryCount)], ["FOLLOWERS", fmt(snapshot.followers)]];
 }
 
 function open(entry) {
@@ -689,13 +673,11 @@ function open(entry) {
     tabFile.textContent = "/more/";
     terminal.show(moreSpec());
     cleanup = () => terminal.destroy();
-  } else if (entry.kind === "themes") {
-    const included = themes.filter((theme) => theme.included).length;
-    winbar.textContent = `themes/ — ${themes.length} themes · ${included} built-in`;
-    tabFile.textContent = "/themes/";
-    terminal.show(themesSpec());
+  } else if (entry.kind === "help") {
+    winbar.textContent = "fish — ~ · help";
+    tabFile.textContent = "/help/";
+    terminal.show(helpSpec());
     cleanup = () => terminal.destroy();
-    typeCmd(":e themes/");
   }
 }
 
@@ -778,9 +760,8 @@ function run(text) {
     location.href = "/";
     return;
   }
-  if (name === "colorscheme" || name === "colo" || name === "theme") {
+  if (name === "colorscheme" || name === "colo") {
     if (!arg) {
-      if (name === "theme") return goTo(entries.find((entry) => entry.kind === "themes"));
       return say(currentTheme);
     }
     return scheme(arg);
@@ -795,6 +776,10 @@ function run(text) {
     return say(`E484: Can't open file ${arg}`);
   }
   if (name === "Git" || name === "git") return goTo(entries.find((entry) => entry.kind === "stack") || entries.find((entry) => entry.kind === "about"));
+  if (name === "help") {
+    say("");
+    return goTo(entries.find((entry) => entry.kind === "help"));
+  }
   const entry = !arg && key(name) && findEntry(name);
   if (entry) {
     say("");
@@ -893,7 +878,7 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     if (!tree.activate()) return;
     if (openEntry?.kind === "more" || openEntry?.kind === "talks") (buffer.querySelector(".arc-card") || buffer).focus({ preventScroll: true });
-    else if (openEntry?.kind !== "themes") buffer.focus({ preventScroll: true });
+    else buffer.focus({ preventScroll: true });
     closeDrawer();
   } else if (event.key === "Escape") closeDrawer();
 });

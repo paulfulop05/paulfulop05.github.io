@@ -66,21 +66,42 @@ body {
   position: absolute;
   right: var(--cell-w);
   top: calc(3 * var(--cell-h));
+  gap: 10px;
 }
 
 .switch a {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
   min-width: 0;
   min-height: 0;
   font: 400 12px/13px "Plex Mono", ui-monospace, monospace;
   letter-spacing: 0;
 }
 
+.switch svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+.switch .icon-mail {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .editor {
   position: relative;
   grid-row: 2;
   display: grid;
-  grid-template-columns: calc(32 * var(--cell-w)) minmax(0, 1fr);
+  grid-template-columns: calc(38 * var(--cell-w)) minmax(0, 1fr);
   min-height: 0;
 }
 
@@ -95,6 +116,7 @@ body {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  border-right: 1px solid color-mix(in srgb, var(--dim) 32%, transparent);
   opacity: 0;
   transition: opacity 420ms cubic-bezier(0.23, 1, 0.32, 1);
 }
@@ -1158,7 +1180,6 @@ a.md-link:hover {
   padding: var(--cell-h) calc(2 * var(--cell-w)) calc(3 * var(--cell-h)) calc(6 * var(--cell-w));
 }
 
-.buffer[data-kind="themes"],
 .buffer[data-kind="more"],
 .buffer[data-kind="omarchy"] {
   padding-bottom: 0;
@@ -1286,20 +1307,6 @@ a.md-link:hover {
   white-space: nowrap;
 }
 
-.arc-stars {
-  color: var(--dim);
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.arc-stars b {
-  margin-left: 4px;
-  padding: 0 4px;
-  background: var(--color1, var(--accent));
-  color: var(--bg);
-  font-weight: 400;
-}
-
 .arc-sw {
   display: flex;
   align-items: center;
@@ -1400,11 +1407,15 @@ a.md-link.t-org:hover {
 
 .term-gifs img {
   display: block;
-  width: auto;
-  height: auto;
+  width: min(100%, 560px);
+  height: min(45vh, 315px);
   max-width: 100%;
-  border: 0;
-  background: none;
+  padding: 6px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--dim));
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--line) 78%, var(--bg));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent);
+  object-fit: contain;
 }
 
 .t-done {
@@ -1871,6 +1882,7 @@ a.md-link.t-org:hover {
     inset: calc(2 * var(--cell-h)) 0 0;
     z-index: 5;
     display: none;
+    border-right: 0;
     background: var(--bg);
   }
 

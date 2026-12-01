@@ -898,6 +898,7 @@ a.md-link:hover {
 }
 
 .term-shot {
+  max-width: 560px;
   margin: 6px calc(2 * var(--cell-w)) 0;
 }
 

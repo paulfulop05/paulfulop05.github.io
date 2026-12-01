@@ -1,6 +1,6 @@
 {
  "owner": "paulfulop05",
- "fetchedAt": "2026-12-01T18:11:03.596Z",
+ "fetchedAt": "2026-12-01T22:20:19.559Z",
  "about": {
   "repo": "paulfulop05",
   "lines": [
@@ -18,9 +18,8 @@
  "projects": [
   {
    "repo": "elderycare",
-   "url": "https://github.com/paulfulop05/elderycare",
+   "url": "https://elderycare.vercel.app/",
    "description": "A healthcare coordination platform that helps elderly people and residential care hospitals communicate more easily. Doctors and administrators can schedule appointments, manage patient records, and monitor health progress in one place.",
-   "tag": "Web · TypeScript",
    "language": "Next.js",
    "pushed": null,
    "forks": null,
@@ -47,6 +46,12 @@
      "source": "shots/elderycare.png",
      "alt": "elderyCare screenshot 1",
      "xray": false
+    },
+    {
+     "file": "shots/clips/elderycare.gif",
+     "source": "shots/clips/elderycare.gif",
+     "alt": "elderyCare preview 2",
+     "xray": false
     }
    ],
    "lines": [
@@ -59,20 +64,20 @@
     "elderyCare is a web application for geriatric doctors and residential care",
     "teams. Role-based authentication, appointment scheduling, patient records,",
     "and health-metric history live in one dashboard. There is no public signup;",
-    "the platform is meant for managed care teams. The live app is at",
-    "https://elderycare.vercel.app/. Built with Next.js, React, TypeScript,",
-    "Tailwind CSS, Prisma, and PostgreSQL.",
+    "the platform is meant for managed care teams. Built with Next.js, React,",
+    "TypeScript, Tailwind CSS, Prisma, and PostgreSQL.",
     "",
     "Built with Next.js · React · TypeScript · Prisma · PostgreSQL · Tailwind CSS",
     "",
-    "[Visit](https://github.com/paulfulop05/elderycare)"
+    "\u0001IMG1\u0001",
+    "",
+    "[Visit](https://elderycare.vercel.app/)"
    ]
   },
   {
    "repo": "eco-rewards",
-   "url": "https://github.com/Alex-Clau/hackathon-hermes",
+   "url": null,
    "description": "Award-winning hackathon project. A mobile app that uses AI to help you make sustainable fashion choices. Assess clothing quality, donate responsibly, and earn discounts from eco-friendly brands.",
-   "tag": "Mobile · TypeScript",
    "language": "React Native",
    "pushed": null,
    "forks": null,
@@ -98,6 +103,12 @@
      "source": "shots/eco-rewards.jpg",
      "alt": "Eco Rewards screenshot 1",
      "xray": false
+    },
+    {
+     "file": "shots/clips/eco-rewards.gif",
+     "source": "shots/clips/eco-rewards.gif",
+     "alt": "Eco Rewards preview 2",
+     "xray": false
     }
    ],
    "lines": [
@@ -114,14 +125,14 @@
     "",
     "Built with React Native · Express · Node.js · Firebase · TypeScript",
     "",
-    "[Visit](https://github.com/Alex-Clau/hackathon-hermes)"
+    "\u0001IMG1\u0001",
+    ""
    ]
   },
   {
    "repo": "toy-language-interpreter",
-   "url": "https://github.com/paulfulop05/Toy_Language_Interpreter",
+   "url": null,
    "description": "A multi-threaded toy programming language interpreter with a JavaFX GUI, built as part of the Advanced Programming Methods course at UBB. Supports a custom imperative language with types, expressions, concurrency primitives, file I/O, and garbage collection.",
-   "tag": "Interpreter · Java",
    "language": "Java",
    "pushed": null,
    "forks": null,
@@ -145,6 +156,12 @@
      "source": "shots/tli.png",
      "alt": "Toy Language Interpreter screenshot 1",
      "xray": false
+    },
+    {
+     "file": "shots/clips/tli.gif",
+     "source": "shots/clips/tli.gif",
+     "alt": "Toy Language Interpreter preview 2",
+     "xray": false
     }
    ],
    "lines": [
@@ -163,14 +180,14 @@
     "",
     "Built with Java · JavaFX · MVC",
     "",
-    "[Visit](https://github.com/paulfulop05/Toy_Language_Interpreter)"
+    "\u0001IMG1\u0001",
+    ""
    ]
   },
   {
    "repo": "chess-game",
-   "url": "https://github.com/paulfulop05/Chess-Game",
+   "url": null,
    "description": "A simple chess game with an appealing GUI and sound effects, made with C# and the .NET framework.",
-   "tag": "Game · C#",
    "language": "C#",
    "pushed": null,
    "forks": null,
@@ -193,6 +210,12 @@
      "source": "shots/chess.png",
      "alt": "Chess Game screenshot 1",
      "xray": false
+    },
+    {
+     "file": "shots/clips/chess.gif",
+     "source": "shots/clips/chess.gif",
+     "alt": "Chess Game preview 2",
+     "xray": false
     }
    ],
    "lines": [
@@ -208,14 +231,14 @@
     "",
     "Built with C# · .NET",
     "",
-    "[Visit](https://github.com/paulfulop05/Chess-Game)"
+    "\u0001IMG1\u0001",
+    ""
    ]
   },
   {
    "repo": "psh",
-   "url": "https://github.com/paulfulop05/psh",
+   "url": null,
    "description": "A minimal shell written in C for Windows. Runs external programs and supports a small set of built-in commands like cd, help, and exit.",
-   "tag": "Shell · C",
    "language": "C",
    "pushed": null,
    "forks": null,
@@ -237,6 +260,12 @@
      "source": "shots/psh.png",
      "alt": "psh screenshot 1",
      "xray": false
+    },
+    {
+     "file": "shots/clips/psh.gif",
+     "source": "shots/clips/psh.gif",
+     "alt": "psh preview 2",
+     "xray": false
     }
    ],
    "lines": [
@@ -253,14 +282,14 @@
     "",
     "Built with C",
     "",
-    "[Visit](https://github.com/paulfulop05/psh)"
+    "\u0001IMG1\u0001",
+    ""
    ]
   },
   {
    "repo": "obstruction-game",
-   "url": "https://github.com/paulfulop05/Obstruction-Game",
+   "url": null,
    "description": "A board-game implementation of Obstruction in Python, with a pygame UI and a terminal mode.",
-   "tag": "Game · Python",
    "language": "Python",
    "pushed": null,
    "forks": null,
@@ -283,6 +312,12 @@
      "source": "shots/obstruction.png",
      "alt": "Obstruction Game screenshot 1",
      "xray": false
+    },
+    {
+     "file": "shots/clips/obstruction.gif",
+     "source": "shots/clips/obstruction.gif",
+     "alt": "Obstruction Game preview 2",
+     "xray": false
     }
    ],
    "lines": [
@@ -298,14 +333,14 @@
     "",
     "Built with Python · pygame",
     "",
-    "[Visit](https://github.com/paulfulop05/Obstruction-Game)"
+    "\u0001IMG1\u0001",
+    ""
    ]
   },
   {
    "repo": "snake-game",
-   "url": "https://paulfulop05.github.io/projects/snake",
+   "url": null,
    "description": "Simple snake game with a GUI, made in Qt Creator using C++.",
-   "tag": "Game · C++",
    "language": "C++",
    "pushed": null,
    "forks": null,
@@ -328,6 +363,12 @@
      "source": "shots/snake.png",
      "alt": "Snake Game screenshot 1",
      "xray": false
+    },
+    {
+     "file": "shots/clips/snake.gif",
+     "source": "shots/clips/snake.gif",
+     "alt": "Snake Game preview 2",
+     "xray": false
     }
    ],
    "lines": [
@@ -342,14 +383,14 @@
     "",
     "Built with C++ · Qt",
     "",
-    "[Visit](https://paulfulop05.github.io/projects/snake)"
+    "\u0001IMG1\u0001",
+    ""
    ]
   },
   {
    "repo": "lee-s-algorithm",
-   "url": "https://paulfulop05.github.io/projects/lee",
+   "url": null,
    "description": "An illustration of how Lee's pathfinding algorithm works, written in C#.",
-   "tag": "Visualization · C#",
    "language": "C#",
    "pushed": null,
    "forks": null,
@@ -372,6 +413,12 @@
      "source": "shots/lee.png",
      "alt": "Lee's Algorithm screenshot 1",
      "xray": false
+    },
+    {
+     "file": "shots/clips/lee.gif",
+     "source": "shots/clips/lee.gif",
+     "alt": "Lee's Algorithm preview 2",
+     "xray": false
     }
    ],
    "lines": [
@@ -387,7 +434,8 @@
     "",
     "Built with C# · .NET",
     "",
-    "[Visit](https://paulfulop05.github.io/projects/lee)"
+    "\u0001IMG1\u0001",
+    ""
    ]
   }
  ],

@@ -364,36 +364,6 @@ function linkLine(label, href) {
   return { segments: [[pad(label), "t-key"], [href.replace(/^https:\/\//, ""), "", href]] };
 }
 
-const CLIPS = {
-  elderycare: "shots/clips/elderycare.gif",
-  "eco-rewards": "shots/clips/eco-rewards.gif",
-  "toy-language-interpreter": "shots/clips/tli.gif",
-  "chess-game": "shots/clips/chess.gif",
-  psh: "shots/clips/psh.gif",
-  "obstruction-game": "shots/clips/obstruction.gif",
-  "snake-game": "shots/clips/snake.gif",
-  "lee-s-algorithm": "shots/clips/lee.gif",
-};
-
-function clipFiles(project) {
-  return [CLIPS[project.repo] || `shots/clips/${project.repo}.gif`];
-}
-
-function mountPreviews(project) {
-  return (host) => {
-    const row = document.createElement("div");
-    row.className = "term-gifs";
-    for (const file of clipFiles(project)) {
-      const img = document.createElement("img");
-      img.alt = `${project.repo} preview`;
-      img.decoding = "async";
-      img.src = file;
-      row.append(img);
-    }
-    host.append(row);
-  };
-}
-
 function projectSpec(project, parent) {
   const known = (value) => value !== null && value !== undefined;
   const prose = paragraphs(project.description).map((part, index) => ({ segments: [part], className: index ? "t-prose" : "t-prose t-lead" }));
@@ -405,7 +375,7 @@ function projectSpec(project, parent) {
     { segments: [" "] },
     ...(project.stack?.length ? [{ segments: [[pad("stack"), "t-key"], ...stackSegments(project.stack)] }] : []),
     linkLine("github", project.github),
-    ...(project.url && project.url !== project.github ? [linkLine("live", project.url)] : []),
+    ...(project.url ? [linkLine("url", project.url)] : []),
     ...(known(project.forks) ? [fact("forks", project.forks)] : []),
     ...(known(project.watchers) ? [fact("watch", project.watchers)] : []),
     ...(known(project.commits) ? [fact("commits", project.commits)] : []),
@@ -416,10 +386,10 @@ function projectSpec(project, parent) {
   return {
     cwd: `~/site/projects/${parent === "more" ? "more" : "featured"}/${project.repo}`,
     branch: project.branch || "main",
-    shots: [],
+    shots: project.images || [],
     blocks: [
       { cmd: `fetch ${project.repo}`, out },
-      { cmd: "ls shots/clips/", mount: mountPreviews(project) },
+      { cmd: "ls shots/", viewer: true },
     ],
   };
 }

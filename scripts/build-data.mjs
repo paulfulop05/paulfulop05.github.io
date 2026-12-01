@@ -177,12 +177,12 @@ const MORE = [];
 const projects = CONFIG.projects.map((p) => {
   const id = slug(p.name);
   if (p.more) MORE.push(id);
-  const full = p.githubRepo || (p.url?.startsWith("https://github.com/") ? p.url.replace("https://github.com/", "").replace(/\/$/, "") : null);
+  const full = p.githubRepo || null;
   const facts = repoFacts(full);
   const images = (p.shots || []).map((s, i) => ({
     file: s.startsWith("shots/") ? s : `shots/${path.basename(s)}`,
     source: s,
-    alt: `${p.name} screenshot ${i + 1}`,
+    alt: `${p.name} ${/\.gif$/i.test(s) ? "preview" : "screenshot"} ${i + 1}`,
     xray: false,
   }));
   const lines = [
@@ -203,7 +203,6 @@ const projects = CONFIG.projects.map((p) => {
     repo: id,
     url: p.url || null,
     description: p.desc,
-    tag: p.tag || null,
     language: facts.language ?? p.stack?.[0] ?? null,
     pushed: facts.pushed ?? null,
     forks: facts.forks ?? null,

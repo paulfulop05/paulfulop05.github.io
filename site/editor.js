@@ -7,6 +7,7 @@ import { createBlueprint } from "./blueprint.js";
 import { createTips } from "./tip.js";
 import { createLightbox } from "./lightbox.js";
 import { attachProfileHover } from "./profile-hover.js";
+import { createCodeWall } from "../glimpse.js";
 
 const $ = (selector) => document.querySelector(selector);
 const make = (tag, className, text) => {
@@ -23,6 +24,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const editor = $(".editor");
 const treeHost = $(".tree");
+const pane = $(".pane");
 const buffer = $(".buffer");
 const winbar = $(".winbar");
 const tabline = $(".tabline");
@@ -36,7 +38,15 @@ const load = (url) =>
     if (!response.ok) throw new Error(`${url}: ${response.status}`);
     return response.json();
   });
-const [content, snapshot, stack, months] = await Promise.all([load("content.json"), load("/github-snapshot.json"), load("stack.json").catch(() => null), load("months.json").catch(() => null)]);
+const [content, snapshot, stack, months, projectWalls, wallData] = await Promise.all([
+  load("content.json"),
+  load("/github-snapshot.json"),
+  load("stack.json").catch(() => null),
+  load("months.json").catch(() => null),
+  load("project-walls.json"),
+  load("../wall.json"),
+]);
+await document.fonts.load('10px "Plex Mono"');
 const palettes = new Map(content.palettes.map((theme) => [key(theme.name), theme]));
 const days = snapshot.contributions.days;
 const stackIcons = new Map();
@@ -366,6 +376,52 @@ function linkLine(label, href) {
 
 function projectSpec(project, parent) {
   const known = (value) => value !== null && value !== undefined;
+  const wallFiles = projectWalls[project.repo] || [];
+  const hasWall = wallFiles.length > 0;
+  const hasShots = Boolean(project.images?.length);
+  const mountWall = hasWall
+    ? () => {
+        const wallHost = make("div", "project-code-wall");
+        wallHost.tabIndex = 0;
+        wallHost.setAttribute("aria-label", `${project.repo} source code viewer`);
+        buffer.classList.add("has-project-wall");
+        const accessible = make("pre", "sr-only project-wall-accessible");
+        accessible.textContent = wallFiles.map((file) => `// -- ${file.path} --\n${file.lines.join("\n")}`).join("\n\n");
+        wallHost.append(accessible);
+        const placeWall = () => {
+          const target = narrow.matches ? buffer : pane;
+          if (wallHost.parentElement !== target) target.append(wallHost);
+        };
+        placeWall();
+        narrow.addEventListener("change", placeWall);
+        const files = wallFiles.map((file) => ({ ...file, repo: project.repo, url: "" }));
+        const codeWall = createCodeWall(wallHost, {
+          compact: true,
+          edgeToEdge: true,
+          loop: false,
+          fontPx: 12,
+          cellW: 7.2,
+          cellH: 13,
+          path: files[0].path,
+          bootCommand: `nvim ${files[0].path}`,
+          wallData: { files, themes: wallData.themes },
+          features: { scroll: true, ...(reduced.matches ? { boot: false, ghostRewrite: false } : {}) },
+        });
+        const observer = new IntersectionObserver(([entry]) => {
+          if (entry.isIntersecting) codeWall.resume();
+          else codeWall.pause();
+        });
+        codeWall.pause();
+        observer.observe(wallHost);
+        return () => {
+          observer.disconnect();
+          narrow.removeEventListener("change", placeWall);
+          codeWall.destroy();
+          wallHost.remove();
+          buffer.classList.remove("has-project-wall");
+        };
+      }
+    : undefined;
   const prose = paragraphs(project.description).map((part, index) => ({ segments: [part], className: index ? "t-prose" : "t-prose t-lead" }));
   const more = bodyParagraphs(project).map((part) => ({ segments: [part], className: "t-prose" }));
   const out = [
@@ -388,8 +444,13 @@ function projectSpec(project, parent) {
     branch: project.branch || "main",
     shots: project.images || [],
     blocks: [
-      { cmd: `fetch ${project.repo}`, out },
-      { cmd: "ls shots/", viewer: true },
+      {
+        cmd: `fetch ${project.repo}`,
+        out,
+        ...(mountWall ? { mountPane: mountWall } : {}),
+        viewer: hasShots,
+        viewerInCopy: true,
+      },
     ],
   };
 }

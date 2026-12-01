@@ -1,8 +1,121 @@
-import { prefersStill, onWidthResize, rng } from "/intros/shared/common.js";
+import { prefersStill, rng } from "/intros/shared/common.js";
 
-const FONT_PX = 15;
-const CELL_W = 9;
-const CELL_H = 16.25;
+export function createCodeWall(container, options = {}) {
+  if (!(container instanceof HTMLElement)) throw new TypeError("createCodeWall requires a container element");
+  const compact = options.compact === true;
+  const edgeToEdge = compact && options.edgeToEdge === true;
+  const looping = options.loop !== false;
+  const compactClassWasPresent = container.classList.contains("code-wall-compact");
+  const edgeClassWasPresent = container.classList.contains("code-wall-edge-to-edge");
+  if (compact) container.classList.add("code-wall-compact");
+  if (edgeToEdge) container.classList.add("code-wall-edge-to-edge");
+  const MESSAGE = ["i build", "the things", "i want to use."];
+  const comment = options.comment === undefined ? MESSAGE.join(" ") : options.comment;
+  if (comment !== null && typeof comment !== "string") throw new TypeError("Code wall comment must be a string or null");
+
+  const timeoutHandles = new Set();
+  const intervalHandles = new Set();
+  const animationHandles = new Set();
+  const listeners = [];
+  let destroyed = false;
+  let paused = false;
+  const nativeSetTimeout = window.setTimeout.bind(window);
+  const nativeClearTimeout = window.clearTimeout.bind(window);
+  const nativeSetInterval = window.setInterval.bind(window);
+  const nativeClearInterval = window.clearInterval.bind(window);
+  const nativeRequestAnimationFrame = window.requestAnimationFrame.bind(window);
+  const nativeCancelAnimationFrame = window.cancelAnimationFrame.bind(window);
+  const setTimeout = (callback, delay, ...args) => {
+    let handle;
+    handle = nativeSetTimeout(() => {
+      timeoutHandles.delete(handle);
+      callback(...args);
+    }, delay);
+    timeoutHandles.add(handle);
+    return handle;
+  };
+  const clearTimeout = (handle) => {
+    timeoutHandles.delete(handle);
+    nativeClearTimeout(handle);
+  };
+  const setInterval = (callback, delay, ...args) => {
+    const handle = nativeSetInterval(callback, delay, ...args);
+    intervalHandles.add(handle);
+    return handle;
+  };
+  const clearInterval = (handle) => {
+    intervalHandles.delete(handle);
+    nativeClearInterval(handle);
+  };
+  const requestAnimationFrame = (callback) => {
+    let handle;
+    handle = nativeRequestAnimationFrame((time) => {
+      animationHandles.delete(handle);
+      callback(time);
+    });
+    animationHandles.add(handle);
+    return handle;
+  };
+  const cancelAnimationFrame = (handle) => {
+    animationHandles.delete(handle);
+    nativeCancelAnimationFrame(handle);
+  };
+  const listen = (target, type, callback, listenerOptions) => {
+    if (destroyed) return;
+    target.addEventListener(type, callback, listenerOptions);
+    listeners.push(() => target.removeEventListener(type, callback, listenerOptions));
+  };
+  const make = (tag, className) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    node.setAttribute("aria-hidden", "true");
+    return node;
+  };
+  const makeStatus = (className) => {
+    const node = make("p", className);
+    for (const childClass of ["mode", "path", "pos"]) node.append(make("span", childClass));
+    return node;
+  };
+  const makeCommand = (className) => {
+    const node = make("p", className);
+    node.append(make("span", "cmd"), make("span", "showcmd"));
+    return node;
+  };
+  const wallCanvas = make("canvas", "wall");
+  const glass = make("div", "glass kb-glass");
+  const tileCanvas = make("canvas", "tile");
+  const statusLine = makeStatus("status");
+  const cmdLine = makeCommand("cmdline");
+  const paneStatus = makeStatus("status pane-status");
+  const paneCmd = makeCommand("cmdline pane-cmd");
+  const scrollbar = make("div", "wall-scrollbar");
+  const scrollbarThumb = make("span", "wall-scrollbar-thumb");
+  scrollbar.append(scrollbarThumb);
+  container.append(wallCanvas, glass, tileCanvas, statusLine, cmdLine, paneStatus, paneCmd, scrollbar);
+
+  const avoid = options.avoid || [];
+  const enterLink = options.enter || null;
+  const noteLine = options.note || null;
+  const sourcesNav = options.sources || null;
+  const footer = options.footer || [];
+  const defaultFeatures = {
+    boot: true,
+    hover: true,
+    scroll: false,
+    ghostRewrite: true,
+    ghostComment: false,
+    eye: false,
+    keyboard: false,
+    terminal: false,
+    objects: false,
+    dive: false,
+    visitorTyping: false,
+    enterToLeave: false,
+  };
+  const features = { ...defaultFeatures, ...options.features };
+const FONT_PX = options.fontPx ?? (compact ? 10 : 15);
+const CELL_W = options.cellW ?? (compact ? 6 : 9);
+const CELL_H = options.cellH ?? (compact ? 12 : 16.25);
 const cellX = (c) => Math.round(c * CELL_W);
 const TILE_COLS = 40;
 const TILE_ROWS = 13;
@@ -16,19 +129,17 @@ const TICK_MS = 50;
 const VANISH = [8, 28];
 const EDIT_ALPHA = 0.95;
 const MESSAGE_ALPHA = 0.97;
-const MESSAGE = ["i build", "the things", "i want to use."];
 const NEAR_KEYS = { ";": ":", ":": ";", "(": "[", ")": "]", "[": "(", "]": ")", "{": "[", "}": "]", "=": "-", "-": "=", ".": ",", ",": ".", '"': "'", "'": '"', "<": ",", ">": ".", "_": "-", "/": "?", "+": "=", "*": "8", "&": "7", "!": "1", "?": "/" };
 const KEY_ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm", "1234567890"];
 const GUTTER = 5;
 const KIND_ALPHA = { keyword: 0.75, string: 0.66, number: 0.75, function: 0.79, type: 0.7, comment: 0.48, member: 0.35, ident: 0.31, punct: 0.26 };
 const KIND_TINT = { keyword: "keyword", string: "string", number: "number", function: "function", type: "type", comment: "comment", member: "member", ident: "ident", punct: "punct" };
 const KEYWORDS = new Set("import property readonly required default signal alias var let const function return if else for while do switch case break continue new delete typeof instanceof in of true false null undefined this root parent id on async await class extends static local then elseif end nil and or not repeat until struct enum typedef sizeof unsigned signed int long short char float double void bool static_assert goto extern inline export interface type def module require include extend self super yield try catch finally throw throws raise rescue ensure unless begin public private protected internal override virtual abstract namespace using fun val package object companion lambda with as from is elif except pass None True False nameof get set".split(" "));
-const COMMENT = { qml: "//", js: "//", c: "//", lua: "--", ruby: "#", shell: "#", python: "#", text: null };
+const COMMENT = { qml: "//", js: "//", c: "//", cpp: "//", java: "//", csharp: "//", typescript: "//", lua: "--", ruby: "#", shell: "#", python: "#", text: null };
 const MONO = { name: "", accent: "#ebe6db", bg: "#050505", fg: "#ebe6db", kinds: { keyword: "#ebe6db", string: "#ebe6db", number: "#ebe6db", function: "#ebe6db", type: "#ebe6db", comment: "#ebe6db", text: "#ebe6db" } };
 const NOTE_TEXT = "// cs student. i like coding.";
 const touchMode = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 // Bump when wall.json or wall.txt changes; browsers may keep fetched copies after a hard refresh.
-const WALL_ASSET_V = "20261123-wall";
 const EYE_GLYPH_PX = 6.9;
 const EM_TOP = 1025 / 1300;
 const GLYPH_Y = 1 + FONT_PX * EM_TOP;
@@ -44,8 +155,8 @@ const KEY_SCALES = [1, 0.9, 0.8, 0.7, 0.62];
 const TYPE_FOCUS_MS = 1400;
 const POINTER_LOCK_MS = 2500;
 const DIVE = { count: 6000, phone: 3000, buckets: 10, ms: 1700 };
-const VIEW = { top: 0.12, min: 18, ramp: 2 };
-const BOOT = { command: "nvim ~/Projects", blinks: 3, reveal: 700 };
+const VIEW = edgeToEdge ? { top: 0, min: 18, ramp: 1 } : { top: 0.12, min: 18, ramp: 2 };
+const BOOT = { command: options.bootCommand || `nvim ${options.path || options.wallData?.files?.[0]?.path || "project"}`, blinks: 3, reveal: 700 };
 const EDIT = { scrolloff: 3, wipe: [4, 12] };
 const VISITOR_IDLE_MS = 5000;
 const OBJECT_DWELL = 900;
@@ -90,19 +201,6 @@ const FINGERS = Object.fromEntries(
 );
 const HAND_LINKS = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
 
-const wallCanvas = document.querySelector(".wall");
-const tileCanvas = document.querySelector(".tile");
-const zoneNodes = [".brand", ".switch", ".enter", ".note"].map((selector) => document.querySelector(selector));
-const enterLink = document.querySelector(".enter");
-const statusLine = document.querySelector(".status");
-const cmdLine = document.querySelector(".cmdline");
-const paneStatus = document.querySelector(".pane-status");
-const paneCmd = document.querySelector(".pane-cmd");
-const glass = document.querySelector(".kb-glass");
-const brandLink = document.querySelector(".brand");
-const switchNav = document.querySelector(".switch");
-const noteLine = document.querySelector(".note");
-const sourcesNav = document.querySelector(".sources");
 const random = rng(Date.now() % 100000);
 
 let text = "";
@@ -155,10 +253,16 @@ const fluxAlpha = () => (random() < 0.24 ? 0.95 : 0.45 + random() * 0.3);
 const smooth = (x) => x * x * (3 - 2 * x);
 
 function zones() {
-  return zoneNodes.filter((node) => node && node.style.visibility !== "hidden").map((node) => {
+  const origin = wallCanvas.getBoundingClientRect();
+  return avoid.filter((node) => node && node.style.visibility !== "hidden").map((node) => {
     const box = node.getBoundingClientRect();
-    return { x0: box.left - CELL_W, y0: box.top, x1: box.right + CELL_W, y1: box.bottom };
+    return { x0: box.left - origin.left - CELL_W, y0: box.top - origin.top, x1: box.right - origin.left + CELL_W, y1: box.bottom - origin.top };
   });
+}
+
+function wallPoint(clientX, clientY) {
+  const bounds = wallCanvas.getBoundingClientRect();
+  return { x: clientX - bounds.left, y: clientY - bounds.top };
 }
 
 function measureUnruly(context) {
@@ -193,9 +297,11 @@ function lift(hex, light = false) {
 
 function planVisit(data, fallback) {
   const files = data?.files?.length ? [...data.files] : [{ repo: "", path: "", url: "", lang: "text", firstLine: 1, lines: (fallback || "engineering with feeling ").match(/.{1,96}/g) }];
-  for (let k = files.length - 1; k > 0; k--) {
-    const j = Math.floor(random() * (k + 1));
-    [files[k], files[j]] = [files[j], files[k]];
+  if (!compact) {
+    for (let k = files.length - 1; k > 0; k--) {
+      const j = Math.floor(random() * (k + 1));
+      [files[k], files[j]] = [files[j], files[k]];
+    }
   }
   const themes = data?.themes?.length ? data.themes : [MONO];
   const dark = themes.filter((candidate) => !candidate.light);
@@ -203,7 +309,7 @@ function planVisit(data, fallback) {
   const theme = themes.find((candidate) => candidate.name === DEFAULT_THEME) || pool[Math.floor(random() * pool.length)];
   const rowsOf = (file) => {
     const marker = COMMENT[file.lang] || "//";
-    const header = file.repo ? [{ text: `${marker} ── ${file.repo}/${file.path} ──`, num: null }, { text: "", num: null }] : [];
+    const header = file.repo ? [{ text: compact ? `${marker} -- ${file.path} --` : `${marker} ── ${file.repo}/${file.path} ──`, num: null }, { text: "", num: null }] : [];
     return [...header, ...file.lines.map((line, k) => ({ text: line, num: file.firstLine + k }))].map((row) => ({ ...row, kinds: row.num === null && row.text ? new Array(row.text.length).fill("comment") : tokenize(row.text, file.lang) }));
   };
   const planned = files.map((file) => ({ ...file, count: file.lines.length }));
@@ -246,13 +352,14 @@ function useTheme(theme) {
   BG = bg;
   INK = visit.ink;
   const mix = (a, b, t) => `#${[1, 3, 5].map((k) => Math.round(parseInt(a.slice(k, k + 2), 16) * (1 - t) + parseInt(b.slice(k, k + 2), 16) * t).toString(16).padStart(2, "0")).join("")}`;
-  document.body.style.setProperty("--bg", bg);
-  document.body.style.setProperty("--ink", fg);
-  document.body.style.setProperty("--chrome", mix(fg, bg, 0.3));
-  document.body.style.setProperty("--dim", theme.kinds.comment || mix(fg, bg, 0.55));
-  document.body.style.setProperty("--accent", `rgb(${visit.glow})`);
-  document.body.style.setProperty("--line", `rgb(${visit.cursorline})`);
-  document.body.style.setProperty("--insert", `rgb(${lift(theme.kinds.string || theme.accent, theme.light)})`);
+  const themeRoot = compact ? container : document.body;
+  themeRoot.style.setProperty("--bg", bg);
+  themeRoot.style.setProperty("--ink", fg);
+  themeRoot.style.setProperty("--chrome", mix(fg, bg, 0.3));
+  themeRoot.style.setProperty("--dim", theme.kinds.comment || mix(fg, bg, 0.55));
+  themeRoot.style.setProperty("--accent", `rgb(${visit.glow})`);
+  themeRoot.style.setProperty("--line", `rgb(${visit.cursorline})`);
+  themeRoot.style.setProperty("--insert", `rgb(${lift(theme.kinds.string || theme.accent, theme.light)})`);
 }
 
 function tokenize(line, lang) {
@@ -302,6 +409,7 @@ function advance(s, dt) {
 }
 
 function columnOf(width) {
+  if (edgeToEdge) return [0, width];
   const margin = width <= 380 ? 16 : width <= 800 ? 20 : width <= 1100 ? 36 : 64;
   const inner = width - 2 * margin;
   return [(width - inner) / 2, (width + inner) / 2];
@@ -312,9 +420,24 @@ function layoutPanes([from, to]) {
   return [{ index: 0, c0: from, width: to - from, codeC0: from + GUTTER, codeC1: to - 1, sep: -1, file: visit.stream, fileIndex: 0, start, scroll: spring(start, 0.32, 1), dragging: false }];
 }
 
+function maxScroll(pane) {
+  if (looping) return Math.max(0, pane.file.rows.length - 1);
+  const visibleRows = wall ? wall.band[1] - wall.band[0] + 1 : wall?.rows || 0;
+  return Math.max(0, pane.file.rows.length - visibleRows);
+}
+
+function scrollStart(pane, value) {
+  const length = pane.file.rows.length;
+  if (!length) return 0;
+  if (!looping) return clamp(Math.round(value), 0, maxScroll(pane));
+  return ((Math.round(value) % length) + length) % length;
+}
+
 function rowOf(pane, r) {
   const rows = pane.file.rows;
-  return rows[(((pane.start + r) % rows.length) + rows.length) % rows.length];
+  const index = pane.start + r;
+  if (!looping && index >= rows.length) return { text: "", num: null, kinds: [], file: pane.file, tilde: true };
+  return rows[((index % rows.length) + rows.length) % rows.length];
 }
 
 function hiddenCell(c, r) {
@@ -329,8 +452,12 @@ function paneRight(pane) {
 
 function renderPane(pane, from = 0) {
   const { cols, rows, chars, alphas, tints } = wall;
-  const length = pane.file.rows.length;
-  pane.start = ((Math.round(pane.scroll.value) % length) + length) % length;
+  if (!looping) {
+    const limit = maxScroll(pane);
+    pane.scroll.value = clamp(pane.scroll.value, 0, limit);
+    pane.scroll.target = clamp(pane.scroll.target, 0, limit);
+  }
+  pane.start = scrollStart(pane, pane.scroll.value);
   visit.streamStart = pane.start;
   const right = paneRight(pane);
   const set = (r, c, ch, alpha, tint) => {
@@ -345,8 +472,9 @@ function renderPane(pane, from = 0) {
       flux.cells.delete(r * cols + c);
       fades.delete(r * cols + c);
     }
-    if (r > wall.revealed) continue;
-    const { text: line, num, kinds, alpha, tint } = rowOf(pane, r);
+    if (r > wall.revealed || (edgeToEdge && r > wall.band[1])) continue;
+    const { text: line, num, kinds, alpha, tint, tilde } = rowOf(pane, r);
+    if (tilde) set(r, pane.c0, "~", 0.26, visit.tints.comment);
     const label = num === null ? "" : String(num).padStart(GUTTER - 1, " ");
     [...label].forEach((ch, k) => ch !== " " && set(r, pane.c0 + k, ch, 0.26, visit.tints.text));
     for (let k = 0; k < line.length && pane.codeC0 + k < pane.codeC1; k++) {
@@ -358,10 +486,11 @@ function renderPane(pane, from = 0) {
     }
   }
   updateStatus();
+  updateScrollbar(pane);
 }
 
 function chromeRow() {
-  return Math.floor(Math.min(wall.height, ...[noteLine, enterLink].filter(Boolean).map((node) => node.getBoundingClientRect().top)) / CELL_H);
+  return Math.floor(Math.min(wall.height, ...footer.filter(Boolean).map((node) => node.getBoundingClientRect().top)) / CELL_H);
 }
 
 function bandFor(floor) {
@@ -370,6 +499,17 @@ function bandFor(floor) {
 
 function setBand() {
   const { rows } = wall;
+  if (edgeToEdge) {
+    const top = 0;
+    const bottom = Math.max(top, rows - 3);
+    wall.band = [top, bottom];
+    wall.fade = Array.from({ length: rows }, (_, r) => {
+      const distance = Math.min(r - top, bottom - r);
+      const k = clamp((distance + 1) / (VIEW.ramp + 1), 0, 1);
+      return k * k * (3 - 2 * k);
+    });
+    return;
+  }
   const [top, lowest] = bandFor(keyboard?.fits ? keyboard.topRow : chromeRow());
   const bottom = Math.max(top + 8, lowest);
   wall.band = [top, bottom];
@@ -377,6 +517,20 @@ function setBand() {
     const k = clamp(Math.min(r - top + 1, bottom - r + 1) / VIEW.ramp, 0, 1);
     return k * k * (3 - 2 * k);
   });
+}
+
+function updateScrollbar(pane) {
+  if (!edgeToEdge || !wall) return;
+  const visibleRows = wall.band[1] - wall.band[0] + 1;
+  const totalRows = pane.file.rows.length;
+  const limit = maxScroll(pane);
+  const trackHeight = visibleRows * CELL_H;
+  const thumbHeight = limit ? Math.max(CELL_H, (visibleRows / totalRows) * trackHeight) : trackHeight;
+  const start = clamp(pane.scroll.value, 0, limit);
+  const top = limit ? (start / limit) * (trackHeight - thumbHeight) : 0;
+  scrollbarThumb.style.height = `${thumbHeight}px`;
+  scrollbarThumb.style.transform = `translateY(${top}px)`;
+  scrollbar.classList.toggle("is-scrollable", limit > 0);
 }
 
 function placeStatus() {
@@ -414,7 +568,7 @@ function updateStatus() {
   const at = row.num - file.firstLine + 1;
   const share = at <= 1 ? "Top" : at >= file.count ? "Bot" : `${Math.floor((at / file.count) * 100)}%`;
   const place = `${row.num}:${col + 1}   ${share}`;
-  const room = Math.floor(statusLine.clientWidth / CELL_W) - editor.mode.length - place.length - 6;
+  const room = Math.floor(statusLine.clientWidth / CELL_W) - editor.mode.length - place.length - (edgeToEdge ? 8 : 6);
   const text = `${fitPath(`~/Projects/${file.repo}/${file.path}`, room)}|${place}`;
   if (statusLine.dataset.text === text) return;
   statusLine.dataset.text = text;
@@ -437,8 +591,8 @@ function screenRow(row) {
   const rows = pane.file.rows;
   const index = rows.indexOf(row);
   if (index < 0) return -1;
-  const r = (((index - pane.start) % rows.length) + rows.length) % rows.length;
-  return r < wall.rows ? r : -1;
+  const r = looping ? (((index - pane.start) % rows.length) + rows.length) % rows.length : index - pane.start;
+  return r >= 0 && r < wall.rows ? r : -1;
 }
 
 function renumber(file) {
@@ -477,8 +631,8 @@ function resetBuffer(saved = visit.pristine) {
   pane.scroll.velocity = 0;
 }
 
-function wrapRows(rows, room) {
-  if (room < 16) return rows.slice();
+function wrapRows(rows, room, minimumRoom = 16) {
+  if (room < minimumRoom) return rows.slice();
   const out = [];
   for (const row of rows) {
     const text = row.text.trimEnd();
@@ -618,6 +772,7 @@ async function normalKeys(keys, alive) {
 }
 
 async function bootView() {
+  if (!features.boot) return;
   const token = ++boot.token;
   const alive = () => token === boot.token && Boolean(wall);
   if (prefersStill() || !wall?.panes.length) {
@@ -662,13 +817,18 @@ function finishBoot() {
     homeCursor();
     refreshHover();
   }
-  scheduleCycle(between(...CYCLE.first));
+  if (features.ghostRewrite || features.ghostComment || features.terminal) scheduleCycle(between(...CYCLE.first));
 }
 
 function renderWall() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const width = wallCanvas.clientWidth;
-  const height = wallCanvas.clientHeight;
+  const width = container.clientWidth;
+  const availableHeight = container.clientHeight;
+  const height = edgeToEdge ? Math.floor(availableHeight / CELL_H) * CELL_H : availableHeight;
+  if (edgeToEdge) {
+    wallCanvas.style.height = `${height}px`;
+    tileCanvas.style.height = `${height}px`;
+  }
   wallCanvas.width = Math.round(width * dpr);
   wallCanvas.height = Math.round(height * dpr);
   tileCanvas.width = Math.round(width * dpr);
@@ -685,33 +845,18 @@ function renderWall() {
   unruly = measureUnruly(context);
   const cols = Math.floor(width / CELL_W);
   const rows = Math.floor(height / CELL_H);
-  const [left, right] = columnOf(width);
+  const [left, right] = compact ? [0, width] : columnOf(width);
   const span = [Math.ceil(left / CELL_W), Math.floor(right / CELL_W)];
-  if (brandLink) brandLink.style.left = `${cellX(span[0] + 5)}px`;
-  if (switchNav) switchNav.style.right = `${Math.round(width - cellX(span[1] - 5))}px`;
-  if (enterLink) {
-    const size = Math.round(enterLink.getBoundingClientRect().width / CELL_W);
-    enterLink.style.left = `${(span[1] - 5 - size) * CELL_W}px`;
-    enterLink.style.top = `${(rows - 3) * CELL_H}px`;
-  }
-  let groupStart = enterLink ? span[1] - 5 - Math.round(enterLink.getBoundingClientRect().width / CELL_W) : span[1];
-  let noteRoom = span[1] - span[0] - 10;
-  if (noteLine) {
-    const noteEnd = span[0] + 5 + NOTE_TEXT.length + 1;
-    const enterStart = groupStart;
-    noteRoom = enterStart - span[0] - 7;
-    noteLine.style.left = `${cellX(span[0] + 5)}px`;
-    noteLine.style.top = `${(rows - 3) * CELL_H}px`;
-    noteLine.style.bottom = "auto";
-    noteLine.style.visibility = noteEnd + 2 > enterStart ? "hidden" : "";
-  }
+  const layout = options.layout?.({ width, height, cols, rows, span, cellW: CELL_W, cellH: CELL_H, cellX });
+  const noteRoom = layout?.noteRoom ?? span[1] - span[0] - 10;
   const size = cols * rows;
   if (boot.active) {
     boot.token++;
     boot.active = false;
     scheduleCycle(between(...CYCLE.first));
   }
-  visit.pristine = wrapRows(visit.logical, span[1] - 1 - span[0] - GUTTER);
+  const wrapWidth = span[1] - 1 - span[0] - GUTTER;
+  visit.pristine = wrapRows(visit.logical, wrapWidth, compact ? 8 : 16);
   resetBuffer();
   wall = { context, cols, rows, span, fade: new Array(rows).fill(0), band: [0, rows - 1], revealed: Infinity, chars: new Array(size).fill(" "), alphas: new Array(size).fill(KIND_ALPHA.ident), tints: new Array(size).fill(visit.tints.text), blocked: zones(), width, height, panes: [], noteRoom };
   flux.cells.clear();
@@ -742,7 +887,7 @@ function renderWall() {
   cmdSay("");
   cmdKeys("");
   wall.panes = layoutPanes(span);
-  layoutKeyboard();
+  if (features.keyboard) layoutKeyboard();
   setBand();
   for (const pane of wall.panes) renderPane(pane);
   for (let r = 0; r < rows; r++) {
@@ -1500,6 +1645,7 @@ async function ghostColors(token) {
 }
 
 function scheduleCycle(delay) {
+  if (paused || destroyed || (!features.ghostRewrite && !features.ghostComment && !features.terminal)) return;
   clearTimeout(director.timer);
   director.timer = setTimeout(runCycle, delay);
 }
@@ -1512,7 +1658,7 @@ function stopCycle() {
 
 function calmNow() {
   const now = performance.now();
-  return Boolean(wall) && !leaving && !document.hidden && !prefersStill() && !drag && !visitorSession && now - lastScrollAt > 1500 && now - lastVisitorKeyAt > 4000;
+  return Boolean(wall) && !paused && !leaving && !document.hidden && !prefersStill() && !drag && !visitorSession && now - lastScrollAt > 1500 && now - lastVisitorKeyAt > 4000;
 }
 
 function until(test, alive, limit) {
@@ -1545,7 +1691,7 @@ function tidyGhost(token) {
 
 async function runCycle() {
   director.timer = 0;
-  if (leaving) return;
+  if (paused || destroyed || leaving) return;
   if (!calmNow() || ghost.act || tile?.hold || (message && !message.done)) {
     scheduleCycle(2000);
     return;
@@ -1558,12 +1704,14 @@ async function runCycle() {
 
 async function workAct(alive) {
   const token = ghost.token;
-  await ghostUndo(token);
+  if (features.ghostComment) await ghostUndo(token);
   if (alive() && token === ghost.token) {
-    if (!ghost.themeShown) {
+    if (features.ghostComment && !ghost.themeShown) {
       ghost.themeShown = true;
       await ghostColors(token);
-    } else if (!(await ghostTerminal(token))) {
+    } else if (features.terminal && !(await ghostTerminal(token))) {
+      if (features.ghostRewrite) await ghostRewrite(token);
+    } else if (features.ghostRewrite) {
       await ghostRewrite(token);
     }
   }
@@ -1572,8 +1720,9 @@ async function workAct(alive) {
 }
 
 async function sayAct(alive) {
+  if (!features.ghostComment || comment === null) return alive();
   const token = ghost.token;
-  await ghostComment(MESSAGE.join(" "), token);
+  await ghostComment(comment, token);
   tidyGhost(token);
   return alive() && Boolean(message?.done);
 }
@@ -1882,10 +2031,11 @@ function finishClose(now) {
 }
 
 function canOpen(now) {
-  return Boolean(wall) && !tile && !object && !drag && !leaving && !boot.active && !(message && !message.done) && now > eyeRestUntil && now - lastScrollAt > 1200;
+  return features.eye && Boolean(wall) && !tile && !object && !drag && !leaving && !boot.active && !(message && !message.done) && now > eyeRestUntil && now - lastScrollAt > 1200;
 }
 
 function watch(r, c) {
+  if (!features.eye) return;
   const now = performance.now();
   if (tile || leaving || !wall || boot.active || document.hidden || drag || visitorSession || now - lastScrollAt < 1200) return;
   const y = (r + 0.5) * CELL_H;
@@ -1942,12 +2092,13 @@ function tileStep(now, dt) {
 }
 
 function step(now) {
+  if (paused || destroyed) return;
   frame = 0;
   if (!wall) return;
   const dt = lastStep ? clamp((now - lastStep) / 1000, 0, 0.1) : 1 / 60;
   lastStep = now;
   if (tile) tileStep(now, dt);
-  const keys = keyboard?.fits && !leaving;
+  const keys = features.keyboard && keyboard?.fits && !leaving;
   let moving = false;
   if (keys) {
     if (now - keyboard.lastAt > 2200) keyboard.vis.target = 0;
@@ -1962,7 +2113,7 @@ function step(now) {
     drawHands(g, now);
   }
   if (tile && tile.openNow > 0.001) drawEye(g, tile, now);
-  if (dive) drawDive(g, now);
+  if (features.dive && dive) drawDive(g, now);
   if (tile || moving) {
     frame = requestAnimationFrame(step);
   } else {
@@ -1974,10 +2125,11 @@ function step(now) {
 function loop() {
   if (!wall) return;
   tileCanvas.style.display = "block";
-  if (!frame) frame = requestAnimationFrame(step);
+  if (!paused && !destroyed && !frame) frame = requestAnimationFrame(step);
 }
 
 function layoutKeyboard() {
+  if (!features.keyboard) return;
   if (KEY_SCALES.some((scale) => placeKeyboard(scale))) return;
   hands = [];
   if (glass) glass.style.display = "none";
@@ -2581,7 +2733,7 @@ async function ghostTerminal(token) {
 }
 
 function tryEye(now) {
-  if (tile || leaving || !wall || document.hidden) return;
+  if (!features.eye || tile || leaving || !wall || document.hidden) return;
   if (object) endObject();
   const s = visitorSession;
   open(now, chooseTile(s ? [cellX(s.c), (s.r + 0.5) * CELL_H] : null));
@@ -2592,6 +2744,7 @@ function rowBlocked(r) {
 }
 
 function startVisitor(now) {
+  if (!features.visitorTyping) return;
   const limit = keyboard?.fits ? keyboard.topRow - 1 : wall.rows - 2;
   const busy = busyRows();
   const usable = (r, pane) => r >= 2 && r < limit && wall.fade[r] >= 0.6 && !busy.has(r) && !rowBlocked(r) && !inObject(pane.codeC0 + 1, r);
@@ -2897,7 +3050,7 @@ function objectClear({ r0, c0, w, h }) {
 }
 
 function startObject(line, run = 0) {
-  if (!line || !wall || leaving || !objectKind(line.file)) return false;
+  if (!features.objects || !line || !wall || leaving || !objectKind(line.file)) return false;
   endObject();
   if (ghost.act && !ghost.terminal && !touchMode) abortGhost();
   const region = objectRegion(line);
@@ -3039,7 +3192,7 @@ function paneNear(c) {
 }
 
 function runScroll() {
-  if (scrollFrame) return;
+  if (!features.scroll || paused || destroyed || scrollFrame) return;
   scrollClock = performance.now();
   scrollFrame = requestAnimationFrame(scrollStep);
 }
@@ -3053,14 +3206,20 @@ function scrollStep(now) {
   for (const pane of wall.panes) {
     if (pane.dragging) continue;
     if (!advance(pane.scroll, dt)) moving = true;
+    if (!looping) {
+      const limit = maxScroll(pane);
+      pane.scroll.target = clamp(pane.scroll.target, 0, limit);
+      pane.scroll.value = clamp(pane.scroll.value, 0, limit);
+      if ((pane.scroll.value === 0 && pane.scroll.velocity < 0) || (pane.scroll.value === limit && pane.scroll.velocity > 0)) pane.scroll.velocity = 0;
+    }
     syncPane(pane);
+    updateScrollbar(pane);
   }
-  if (moving) scrollFrame = requestAnimationFrame(scrollStep);
+  if (moving && !paused && !destroyed) scrollFrame = requestAnimationFrame(scrollStep);
 }
 
 function syncPane(pane) {
-  const length = pane.file.rows.length;
-  const start = ((Math.round(pane.scroll.value) % length) + length) % length;
+  const start = scrollStart(pane, pane.scroll.value);
   if (start === pane.start) return;
   disturb(pane);
   renderPane(pane);
@@ -3083,17 +3242,26 @@ function disturb(pane) {
 }
 
 function jumpPane(pane, rows, edge) {
+  if (!features.scroll) return;
   const s = pane.scroll;
   const length = pane.file.rows.length;
   const base = Math.round(s.target);
-  const offset = ((base % length) + length) % length;
   let next = base + rows;
-  if (edge === "Home") next = base - offset;
-  if (edge === "End") next = base - offset + Math.max(0, length - wall.rows);
+  if (looping) {
+    const offset = ((base % length) + length) % length;
+    if (edge === "Home") next = base - offset;
+    if (edge === "End") next = base - offset + Math.max(0, length - wall.rows);
+  } else {
+    if (edge === "Home") next = 0;
+    if (edge === "End") next = maxScroll(pane);
+    next = clamp(next, 0, maxScroll(pane));
+  }
+  if (next === s.target) return false;
   s.value = next;
   s.target = next;
   s.velocity = 0;
   syncPane(pane);
+  return true;
 }
 
 function lineAt(x, y) {
@@ -3112,6 +3280,7 @@ function lineAt(x, y) {
 }
 
 function setHover(next, arm = true) {
+  if (!features.hover) return;
   const same = hover && next && hover.pane === next.pane && hover.r === next.r && hover.n === next.n;
   if (same || (!hover && !next)) return;
   const previous = hover;
@@ -3122,7 +3291,7 @@ function setHover(next, arm = true) {
   hoverTimer = setTimeout(() => setNote(hover || object?.source || null), next ? 160 : 700);
   clearTimeout(dwellTimer);
   dwellTimer = 0;
-  if (next && arm && !touchMode && objectKind(next.file)) dwellTimer = setTimeout(() => dwell(next), OBJECT_DWELL);
+  if (features.objects && next && arm && !touchMode && objectKind(next.file)) dwellTimer = setTimeout(() => dwell(next), OBJECT_DWELL);
 }
 
 function dwell(line) {
@@ -3138,7 +3307,7 @@ function dwell(line) {
 }
 
 function refreshHover() {
-  if (touchMode || !pointer.inside || pointer.x < 0) return;
+  if (!features.hover || touchMode || !pointer.inside || pointer.x < 0) return;
   setHover(lineAt(pointer.x, pointer.y), false);
 }
 
@@ -3155,8 +3324,10 @@ function setNote(line) {
 }
 
 function dragTo(event, now) {
-  pointer.x = event.clientX;
-  pointer.y = event.clientY;
+  if (!features.scroll) return;
+  const point = wallPoint(event.clientX, event.clientY);
+  pointer.x = point.x;
+  pointer.y = point.y;
   const s = drag.pane.scroll;
   if (!drag.moved) {
     if (Math.abs(event.clientY - drag.y) < 25) return;
@@ -3168,6 +3339,7 @@ function dragTo(event, now) {
     setHover(null);
   }
   s.value = drag.from - (event.clientY - drag.y) / CELL_H;
+  if (!looping) s.value = clamp(s.value, 0, maxScroll(drag.pane));
   s.target = s.value;
   s.velocity = 0;
   drag.samples.push([now, event.clientY]);
@@ -3190,6 +3362,7 @@ function fling(ended, now) {
     s.target = s.value - (((vy / 1000) * 0.998) / (1 - 0.998)) / CELL_H;
     s.response = 0.9;
   }
+  if (!looping) s.target = clamp(s.target, 0, maxScroll(pane));
   runScroll();
 }
 
@@ -3203,7 +3376,7 @@ function tap(x, y) {
   if (!line || !startObject(line)) exitObject();
 }
 
-window.addEventListener("pointermove", (event) => {
+listen(window, "pointermove", (event) => {
   const now = performance.now();
   const isTouch = event.pointerType === "touch" || event.pointerType === "pen";
   lastPointerType = event.pointerType;
@@ -3212,13 +3385,14 @@ window.addEventListener("pointermove", (event) => {
     dragTo(event, now);
     return;
   }
-  if (pointer.x >= 0) pointer.travelled += Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y);
-  pointer.x = event.clientX;
-  pointer.y = event.clientY;
+  const point = wallPoint(event.clientX, event.clientY);
+  if (pointer.x >= 0) pointer.travelled += Math.hypot(point.x - pointer.x, point.y - pointer.y);
+  pointer.x = point.x;
+  pointer.y = point.y;
   pointer.lastMove = now;
   pointer.inside = true;
   if (isTouch) touch.lastAt = now;
-  else setHover(event.target === wallCanvas ? lineAt(event.clientX, event.clientY) : null);
+  else if (features.hover) setHover(event.target === wallCanvas ? lineAt(point.x, point.y) : null);
   if (!isTouch && pointer.travelled > 220 && canOpen(now)) {
     pointer.travelled = 0;
     open(now);
@@ -3227,37 +3401,49 @@ window.addEventListener("pointermove", (event) => {
   }
 });
 
-window.addEventListener("pointerdown", (event) => {
+listen(window, "pointerdown", (event) => {
   lastPointerType = event.pointerType;
-  if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
+  const touchPointer = event.pointerType === "touch" || event.pointerType === "pen";
+  const mouseScroll = edgeToEdge && event.pointerType === "mouse" && features.scroll && event.target === wallCanvas && event.button === 0;
+  if (!touchPointer && !mouseScroll) return;
+  if (!features.scroll && !features.eye && !features.keyboard && !features.objects && !features.hover) return;
   const now = performance.now();
-  touch.active = true;
+  const point = wallPoint(event.clientX, event.clientY);
+  touch.active = touchPointer;
   touch.lastAt = now;
-  pointer.x = event.clientX;
-  pointer.y = event.clientY;
+  pointer.x = point.x;
+  pointer.y = point.y;
   pointer.lastMove = now;
   pointer.inside = true;
-  askTilt();
-  if (event.target === wallCanvas && wall && !leaving && !drag) {
-    const pane = paneNear(Math.floor(event.clientX / CELL_W));
+  if (features.eye || features.keyboard) askTilt();
+  if ((features.scroll || features.objects || features.hover) && event.target === wallCanvas && wall && !leaving && !drag) {
+    const pane = paneNear(Math.floor(point.x / CELL_W));
     pane.scroll.target = pane.scroll.value;
     pane.scroll.velocity = 0;
     drag = { pane, id: event.pointerId, y: event.clientY, from: pane.scroll.value, at: now, moved: false, samples: [[now, event.clientY]] };
+    if (mouseScroll) {
+      event.preventDefault();
+      wallCanvas.setPointerCapture(event.pointerId);
+    }
   }
   if (tile) loop();
 });
 
-window.addEventListener("pointerup", (event) => {
-  if (event.pointerType === "touch" || event.pointerType === "pen") touch.active = false;
+listen(window, "pointerup", (event) => {
+  const touchPointer = event.pointerType === "touch" || event.pointerType === "pen";
+  if (touchPointer) touch.active = false;
   if (!drag || event.pointerId !== drag.id) return;
   const ended = drag;
   drag = null;
   const now = performance.now();
   if (ended.moved) fling(ended, now);
-  else if (now - ended.at < 500) tap(event.clientX, event.clientY);
+  else if (touchPointer && now - ended.at < 500) {
+    const point = wallPoint(event.clientX, event.clientY);
+    tap(point.x, point.y);
+  }
 });
 
-window.addEventListener("pointercancel", (event) => {
+listen(window, "pointercancel", (event) => {
   touch.active = false;
   if (!drag || event.pointerId !== drag.id) return;
   drag.pane.dragging = false;
@@ -3265,38 +3451,59 @@ window.addEventListener("pointercancel", (event) => {
   runScroll();
 });
 
-wallCanvas.addEventListener("click", (event) => {
-  if (lastPointerType !== "mouse" || event.button !== 0 || leaving || !wall) return;
-  const line = lineAt(event.clientX, event.clientY);
+listen(wallCanvas, "click", (event) => {
+  if (!features.objects || lastPointerType !== "mouse" || event.button !== 0 || leaving || !wall) return;
+  const point = wallPoint(event.clientX, event.clientY);
+  const line = lineAt(point.x, point.y);
   if (line) startObject(line);
-  else if (!inObject(Math.floor(event.clientX / CELL_W), Math.floor(event.clientY / CELL_H))) exitObject();
+  else if (!inObject(Math.floor(point.x / CELL_W), Math.floor(point.y / CELL_H))) exitObject();
 });
 
-window.addEventListener(
+listen(
+  window,
   "wheel",
   (event) => {
-    if (!wall || leaving || event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    if (!features.scroll || !wall || leaving || event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    const bounds = wallCanvas.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) return;
+    const point = wallPoint(event.clientX, event.clientY);
+    const pane = paneNear(clamp(Math.floor(point.x / CELL_W), 0, wall.cols - 1));
+    const pageRows = edgeToEdge ? wall.band[1] - wall.band[0] + 1 : wall.rows - 4;
+    const rows = event.deltaMode === 1 ? event.deltaY : event.deltaMode === 2 ? event.deltaY * pageRows : event.deltaY / CELL_H;
+    if (!rows || !pane?.file.rows.length) return;
+    if (!looping && ((rows > 0 && pane.scroll.value >= maxScroll(pane)) || (rows < 0 && pane.scroll.value <= 0))) return;
+    const next = looping ? pane.scroll.target + rows : clamp(pane.scroll.target + rows, 0, maxScroll(pane));
+    if (next === pane.scroll.target && looping) return;
     if (boot.active) finishBoot();
     event.preventDefault();
-    const pane = paneNear(clamp(Math.floor(event.clientX / CELL_W), 0, wall.cols - 1));
-    const rows = event.deltaMode === 1 ? event.deltaY : event.deltaMode === 2 ? event.deltaY * (wall.rows - 4) : event.deltaY / CELL_H;
-    pane.scroll.target += rows;
+    pane.scroll.target = next;
     pane.scroll.response = event.deltaMode === 0 && Math.abs(event.deltaY) < 40 ? 0.14 : 0.3;
     runScroll();
   },
   { passive: false },
 );
 
+listen(container, "keydown", (event) => {
+  if (!edgeToEdge || !features.scroll || document.activeElement !== container || event.altKey || event.ctrlKey || event.metaKey) return;
+  const pane = wall?.panes[0];
+  if (!pane) return;
+  const visibleRows = wall.band[1] - wall.band[0] + 1;
+  const steps = { j: 1, k: -1, PageDown: visibleRows, PageUp: -visibleRows };
+  const edge = event.key === "Home" || event.key === "End" ? event.key : null;
+  if (!(event.key in steps) && !edge) return;
+  if (jumpPane(pane, steps[event.key] || 0, edge)) event.preventDefault();
+});
+
 function askTilt() {
   if (touch.asked) return;
   touch.asked = true;
-  const listen = () => window.addEventListener("deviceorientation", (event) => {
+  const listenForTilt = () => listen(window, "deviceorientation", (event) => {
     if (event.beta === null || event.gamma === null) return;
     touch.tilt = { vx: clamp(event.gamma / 25, -1, 1), vy: clamp((event.beta - 50) / 25, -1, 1), at: performance.now() };
   });
   const request = window.DeviceOrientationEvent?.requestPermission;
-  if (typeof request === "function") request.call(window.DeviceOrientationEvent).then((state) => state === "granted" && listen()).catch(() => {});
-  else if ("DeviceOrientationEvent" in window) listen();
+  if (typeof request === "function") request.call(window.DeviceOrientationEvent).then((state) => state === "granted" && listenForTilt()).catch(() => {});
+  else if ("DeviceOrientationEvent" in window) listenForTilt();
 }
 
 function startDive(origin, start, rp) {
@@ -3405,7 +3612,11 @@ function zoomInto() {
 }
 
 async function leave(href) {
-  if (leaving) return;
+  if (!features.enterToLeave || leaving) return;
+  if (!features.eye || !features.dive) {
+    window.location.href = href;
+    return;
+  }
   leaving = true;
   if (prefersStill() || !wall) {
     window.location.href = href;
@@ -3451,26 +3662,32 @@ async function leave(href) {
   window.location.href = href;
 }
 
-enterLink?.addEventListener("click", (event) => {
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  event.preventDefault();
-  leave(enterLink.href);
-});
+if (enterLink && features.enterToLeave) {
+  listen(enterLink, "click", (event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    leave(enterLink.href);
+  });
+}
 
-document.addEventListener("keydown", (event) => {
+listen(document, "keydown", (event) => {
   if (event.defaultPrevented) return;
+  if (event.key === "Enter") {
+    if (!features.enterToLeave || !enterLink) return;
+    const active = document.activeElement;
+    const free = !active || active === document.body || active === document.documentElement;
+    if (!free && active !== enterLink) return;
+    event.preventDefault();
+    leave(enterLink.href);
+    return;
+  }
+  if (!features.visitorTyping) return;
   if (boot.active && event.key !== "Enter") finishBoot();
   const active = document.activeElement;
   const free = !active || active === document.body || active === document.documentElement;
   if (event.key === "Escape" && visitorSession && free) {
     event.preventDefault();
     endVisitor(true);
-    return;
-  }
-  if (event.key === "Enter") {
-    if (!enterLink || (!free && active !== enterLink)) return;
-    event.preventDefault();
-    leave(enterLink.href);
     return;
   }
   if (!free || !wall || leaving || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -3483,21 +3700,22 @@ document.addEventListener("keydown", (event) => {
   const steps = { ArrowDown: 3, ArrowUp: -3, PageDown: page, PageUp: -page };
   const edge = event.key === "Home" || event.key === "End" ? event.key : null;
   if (!(event.key in steps) && !edge) return;
+  if (!features.scroll) return;
   event.preventDefault();
   const under = pointer.inside && pointer.x >= 0 ? paneNear(Math.floor(pointer.x / CELL_W)) : null;
   for (const pane of under ? [under] : wall.panes) jumpPane(pane, steps[event.key] || 0, edge);
 });
 
-window.addEventListener("pageshow", (event) => {
+listen(window, "pageshow", (event) => {
   if (event.persisted && leaving) window.location.reload();
 });
 
-document.documentElement.addEventListener("pointerleave", () => {
+listen(document.documentElement, "pointerleave", () => {
   pointer.inside = false;
   if (!touchMode) setHover(null);
 });
 
-document.addEventListener("visibilitychange", () => {
+listen(document, "visibilitychange", () => {
   if (!document.hidden) return;
   cancelAnimationFrame(frame);
   frame = 0;
@@ -3512,44 +3730,95 @@ document.addEventListener("visibilitychange", () => {
   if (wall) abortGhost();
 });
 
-onWidthResize(() => {
+visit = planVisit(options.wallData, options.wallText);
+useTheme(visit.theme);
+text = visit.files.flatMap((file) => file.lines.map((line) => line.trim())).filter(Boolean).join(" ");
+codeText = codeSource(visit.files);
+layoutMap = options.layoutMap || null;
+renderWall();
+if (features.boot) bootView();
+else if (features.ghostRewrite || features.ghostComment || features.terminal) scheduleCycle(between(...CYCLE.first));
+const resizeObserver = new ResizeObserver((entries) => {
+  if (destroyed) return;
+  const { width, height } = entries[0].contentRect;
+  if (width === observedWidth && height === observedHeight) return;
+  observedWidth = width;
+  observedHeight = height;
   cancelAnimationFrame(frame);
   frame = 0;
   closeNow();
   renderWall();
 });
+let observedWidth = container.clientWidth;
+let observedHeight = container.clientHeight;
+resizeObserver.observe(container);
 
-function markSeen() {
-  let timer = 0;
-  const arm = () => {
-    clearTimeout(timer);
-    if (document.hidden) return;
-    timer = setTimeout(() => {
-      if (document.hidden) return;
-      document.removeEventListener("visibilitychange", arm);
-      navigator.sendBeacon?.("/api/seen");
-    }, 1000);
-  };
-  document.addEventListener("visibilitychange", arm);
-  arm();
+function pause() {
+  if (destroyed || paused) return;
+  paused = true;
+  clearTimeout(director.timer);
+  director.timer = 0;
+  director.token++;
+  if (boot.active) finishBoot();
+  if (ghost.act) abortGhost();
+  endObject();
+  endVisitor(false);
+  closeNow();
+  clearTimeout(dwellTimer);
+  clearTimeout(hoverTimer);
+  clearTimeout(touch.unhover);
+  dwellTimer = 0;
+  hoverTimer = 0;
+  touch.unhover = 0;
+  cancelAnimationFrame(frame);
+  cancelAnimationFrame(scrollFrame);
+  clearInterval(fadeTimer);
+  clearInterval(flux.timer);
+  clearInterval(objectTimer);
+  fadeTimer = 0;
+  flux.timer = 0;
+  objectTimer = 0;
+  frame = 0;
+  scrollFrame = 0;
 }
 
-const [wallData, wallText] = await Promise.all([
-  fetch(`wall.json?v=${WALL_ASSET_V}`).then((response) => (response.ok ? response.json() : null)).catch(() => null),
-  fetch(`wall.txt?v=${WALL_ASSET_V}`).then((response) => (response.ok ? response.text() : "")).catch(() => ""),
-  document.fonts.load(`${FONT_PX}px "Plex Mono"`),
-]);
-visit = planVisit(wallData, wallText);
-useTheme(visit.theme);
-text = visit.files.flatMap((file) => file.lines.map((line) => line.trim())).filter(Boolean).join(" ");
-codeText = codeSource(visit.files);
-renderWall();
-bootView();
-markSeen();
-navigator.keyboard
-  ?.getLayoutMap?.()
-  .then((map) => {
-    layoutMap = map;
-    if (wall) layoutKeyboard();
-  })
-  .catch(() => {});
+function resume() {
+  if (destroyed || !paused) return;
+  paused = false;
+  if (fades.size) fadeTimer = setInterval(fadeTick, 40);
+  if (flux.cells.size) runFlux();
+  if (object) objectTimer = setInterval(objectTick, TICK_MS);
+  loop();
+  runScroll();
+  if (features.ghostRewrite || features.ghostComment || features.terminal) scheduleCycle(between(...CYCLE.first));
+}
+
+function destroy() {
+  if (destroyed) return;
+  destroyed = true;
+  resizeObserver.disconnect();
+  for (const remove of listeners.splice(0)) remove();
+  for (const handle of timeoutHandles) nativeClearTimeout(handle);
+  timeoutHandles.clear();
+  for (const handle of intervalHandles) nativeClearInterval(handle);
+  intervalHandles.clear();
+  for (const handle of animationHandles) nativeCancelAnimationFrame(handle);
+  animationHandles.clear();
+  director.token++;
+  ghost.token++;
+  boot.token++;
+  document.documentElement.classList.remove("is-leaving");
+  wallCanvas.remove();
+  glass.remove();
+  tileCanvas.remove();
+  statusLine.remove();
+  cmdLine.remove();
+  paneStatus.remove();
+  paneCmd.remove();
+  scrollbar.remove();
+  if (compact && !compactClassWasPresent) container.classList.remove("code-wall-compact");
+  if (edgeToEdge && !edgeClassWasPresent) container.classList.remove("code-wall-edge-to-edge");
+}
+
+return { destroy, pause, resume };
+}

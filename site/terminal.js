@@ -497,6 +497,7 @@ export function createTerminal(buffer, options) {
     const reveal = () => {
       back.onload = back.onerror = null;
       if (viewer !== v || v.at !== k) return;
+      if (back.naturalWidth && back.naturalHeight) v.frame.style.aspectRatio = `${back.naturalWidth} / ${back.naturalHeight}`;
       back.alt = shot.alt || `${shot.repo} screenshot ${k + 1}`;
       front.alt = "";
       back.classList.add("is-on");
@@ -582,17 +583,30 @@ export function createTerminal(buffer, options) {
           const layout = make("div", classes.layoutClass || "t-side-layout");
           output = make("div", classes.copyClass || "t-side-copy");
           layout.append(output);
+          let sideHost = null;
           if (side) {
-            const sideHost = make("div", classes.sideClass || "t-side-image");
+            sideHost = make("div", classes.sideClass || "t-side-image");
             layout.append(sideHost);
-            mounts.push(side(sideHost));
           }
           buffer.append(layout);
+          if (sideHost) {
+            if (classes.viewer && !classes.viewerInCopy && viewer) {
+              sideHost.append(viewer.figure);
+              showShot(0);
+              restart(false);
+            }
+            mounts.push(side(sideHost));
+          }
         }
         for (const out of lines || []) {
           if (mine !== token) return false;
           output.append(row(out.segments, out.className));
           if (!instant) await sleep(PACE.line);
+        }
+        if (classes.viewerInCopy && classes.viewer && viewer) {
+          output.append(viewer.figure);
+          showShot(0);
+          restart(false);
         }
         return mine === token;
       };
@@ -623,6 +637,7 @@ export function createTerminal(buffer, options) {
         } else if (!(await appendOutput(block.out, block.side, block))) {
           return;
         }
+        if (block.mountPane && mine === token) mounts.push(block.mountPane());
         if (block.mount && mine === token) {
           const host = make("div", "t-mount");
           buffer.append(host);
@@ -633,7 +648,7 @@ export function createTerminal(buffer, options) {
           buffer.append(cal.code, cal.block);
           if (!(await calendar(cal, mine, instant))) return;
         }
-        if (block.viewer && mine === token) {
+        if (block.viewer && !block.side && !block.viewerInCopy && mine === token) {
           buffer.append(viewer.figure);
           showShot(0);
           restart(false);

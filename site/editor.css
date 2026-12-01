@@ -294,6 +294,7 @@ body {
   grid-template-rows: calc(2 * var(--cell-h)) minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
+  --wall-w: clamp(320px, 40%, 560px);
 }
 
 .winbar {
@@ -312,6 +313,10 @@ body {
   padding-bottom: calc(6 * var(--cell-h));
   outline: none;
   scrollbar-width: none;
+}
+
+.buffer[data-kind="project"].has-project-wall {
+  padding-right: calc(var(--wall-w) + var(--eye-w) + 2 * var(--cell-w));
 }
 
 html {
@@ -929,6 +934,27 @@ a.md-link:hover {
   background: var(--line);
 }
 
+.buffer[data-kind="project"] .term-shot {
+  width: 100%;
+  max-width: 480px;
+  margin: calc(2 * var(--cell-h)) 0 0;
+}
+
+.buffer[data-kind="project"] .term-shot figcaption {
+  box-sizing: border-box;
+  align-items: center;
+  min-height: calc(2 * var(--cell-h));
+  padding: 0 var(--cell-w);
+  border: 1px solid color-mix(in srgb, var(--dim) 38%, transparent);
+  background: var(--line);
+  font-size: 11px;
+}
+
+.buffer[data-kind="project"] .term-shot .frame {
+  margin-top: 0;
+  border-top: 0;
+}
+
 .term-shot .frame.is-xray {
   cursor: ew-resize;
   touch-action: pan-y;
@@ -1241,6 +1267,169 @@ a.md-link:hover {
   align-items: start;
   gap: calc(3 * var(--cell-w));
   margin: 0 calc(2 * var(--cell-w)) var(--cell-h);
+}
+
+.project-code-wall {
+  position: absolute;
+  z-index: 1;
+  top: calc(2 * var(--cell-h));
+  right: var(--eye-w);
+  bottom: 0;
+  box-sizing: border-box;
+  width: var(--wall-w);
+  min-width: 0;
+  overflow: hidden;
+  border-left: 1px solid color-mix(in srgb, var(--dim) 32%, transparent);
+  background: var(--bg);
+}
+
+.project-code-wall:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.project-code-wall .wall,
+.project-code-wall .tile {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.project-code-wall .wall {
+  z-index: 1;
+  touch-action: pan-y pinch-zoom;
+}
+
+.project-code-wall.code-wall-edge-to-edge .wall-scrollbar {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  right: 0;
+  bottom: calc(2 * var(--cell-h));
+  width: 5px;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.project-code-wall.code-wall-edge-to-edge .wall-scrollbar.is-scrollable {
+  opacity: 1;
+}
+
+.wall-scrollbar-thumb {
+  display: block;
+  width: 100%;
+  background: color-mix(in srgb, var(--dim) 60%, transparent);
+}
+
+.project-code-wall .tile {
+  z-index: 2;
+  display: none;
+  pointer-events: none;
+}
+
+.project-code-wall .glass {
+  position: absolute;
+  z-index: 2;
+  display: none;
+  pointer-events: none;
+}
+
+.project-code-wall .status,
+.project-code-wall .cmdline {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  margin: 0;
+  color: var(--chrome);
+  font: 400 12px/13px "Plex Mono", ui-monospace, monospace;
+  letter-spacing: 0;
+  white-space: pre;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.project-code-wall .status {
+  background: var(--line);
+}
+
+.project-code-wall .status.is-on,
+.project-code-wall .cmdline.is-on {
+  opacity: 1;
+}
+
+.project-code-wall .status .mode {
+  padding: 0 var(--cell-w);
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.project-code-wall.code-wall-edge-to-edge .status .mode::after {
+  content: " |";
+  padding-left: var(--cell-w);
+}
+
+.project-code-wall.code-wall-edge-to-edge .status .path::after {
+  content: " |";
+  padding-left: var(--cell-w);
+  color: var(--dim);
+}
+
+.project-code-wall .status.is-insert .mode {
+  background: var(--insert, var(--accent));
+}
+
+.project-code-wall .status .path {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--cell-w);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.project-code-wall .status .pos {
+  flex: none;
+  padding: 0 var(--cell-w);
+}
+
+.project-code-wall .cmdline {
+  height: var(--cell-h);
+  color: var(--ink);
+}
+
+.project-code-wall .cmdline .cmd {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.project-code-wall .cmdline.is-typing .cmd::after {
+  content: "";
+  display: inline-block;
+  width: var(--cell-w);
+  height: var(--cell-h);
+  vertical-align: top;
+  background: var(--accent);
+}
+
+.project-code-wall .cmdline .showcmd {
+  flex: none;
+  width: calc(11 * var(--cell-w));
+  color: var(--chrome);
+}
+
+.project-wall-accessible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: pre-wrap;
+  border: 0;
 }
 
 .t-side-copy {
@@ -1955,9 +2144,33 @@ a.md-link.t-org:hover {
   }
 }
 
+@media (min-width: 701px) and (max-width: 1000px) {
+  .pane {
+    --wall-w: min(clamp(320px, 40%, 560px), calc(100% - var(--eye-w) - 14 * var(--cell-w)));
+  }
+}
+
 @media (max-width: 700px) {
   .t-side-layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pane {
+    --wall-w: 0px;
+  }
+
+  .buffer[data-kind="project"].has-project-wall {
+    padding-right: var(--eye-w);
+  }
+
+  .project-code-wall {
+    position: static;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    width: 100%;
+    height: calc(18 * var(--cell-h));
+    margin-top: calc(2 * var(--cell-h));
   }
 
   .t-side-image {

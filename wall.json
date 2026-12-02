@@ -436,30 +436,5 @@
     ""
    ]
   }
- ],
- "themes": [
-  {
-   "name": "slate",
-   "light": false,
-   "source": "built-in palette",
-   "accent": "#9aa5b1",
-   "bg": "#111214",
-   "fg": "#d6d8dc",
-   "selection": "#9aa5b1",
-   "selectionText": "#111214",
-   "kinds": {
-    "keyword": "#9ab0c4",
-    "string": "#b9c4b0",
-    "number": "#d3a37a",
-    "function": "#c4b8d6",
-    "type": "#a3c4c0",
-    "comment": "#666b73",
-    "text": "#d6d8dc",
-    "ident": "#c4ccd5",
-    "member": "#c4b8d6",
-    "punct": "#7d7f82"
-   },
-   "cursorline": "#1a1b1e"
-  }
  ]
 }

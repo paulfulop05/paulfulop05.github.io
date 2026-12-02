@@ -115,7 +115,7 @@ export function prompt(cwd, branch) {
   return [["paul", "t-user"], ["@dev", "t-host"], " ", [cwd, "t-path"], ...(branch ? [" ", [`(${branch})`, "t-git"]] : [])];
 }
 
-function buildCalendar({ days, months = [], done = "" }) {
+function buildCalendar({ days, done = "" }) {
   const offset = (new Date(`${days[0].date}T00:00:00Z`).getUTCDay() + 6) % 7;
   const weeks = Math.ceil((days.length + offset) / 7);
   const block = make("div", "t-cal");
@@ -138,7 +138,7 @@ function buildCalendar({ days, months = [], done = "" }) {
     cells.push(cell);
     const month = day.date.slice(0, 7);
     if (steps.at(-1)?.month !== month) {
-      steps.push({ month, first: k, last: k, top: months.find((item) => item.month === month)?.top || [] });
+      steps.push({ month, first: k, last: k });
       put(make("span", "t-cal-month", new Date(`${day.date}T00:00:00Z`).toLocaleString("en-US", { month: "short", timeZone: "UTC" })), 1, Math.floor(slot / 7) + 2);
     }
     steps.at(-1).last = k;
@@ -160,14 +160,7 @@ function buildCalendar({ days, months = [], done = "" }) {
 
 function monthParts(step) {
   const syn = (text) => [text, "t-syn"];
-  if (!step.top.length) return [syn("("), syn(`"${step.month}"`), syn(");")];
-  const parts = [syn("("), syn(`"${step.month}"`), syn(", { ")];
-  step.top.forEach((item, k) => {
-    if (k) parts.push(syn(", "));
-    parts.push([JSON.stringify(item.owner && item.owner !== "paulfulop05" ? `${item.owner}/${item.repo}` : item.repo), ""], syn(": "), [String(item.commits), ""]);
-  });
-  parts.push(syn(" });"), [" // public commits", ""]);
-  return parts;
+  return [syn("("), syn(`"${step.month}"`), syn(");")];
 }
 
 function monthArgs(step) {

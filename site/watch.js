@@ -108,7 +108,7 @@ function rgbOf(value, fallback) {
   return (color.match(/\d+/g) || [232, 233, 229]).slice(0, 3).join(", ");
 }
 
-export function createWatch({ layer, deskHost, eyeHost, buffer, status, onState, family = null, den = null, wormOn = true }) {
+export function createWatch({ layer, deskHost, eyeHost, buffer, status, onState, den = null, wormOn = true }) {
   const g = layer.getContext("2d");
   const colors = { ink: "232, 233, 229", accent: "255, 47, 179", bg: "12, 11, 13", line: "26, 25, 26", worm: "108, 112, 224" };
   let width = 0;
@@ -133,7 +133,7 @@ export function createWatch({ layer, deskHost, eyeHost, buffer, status, onState,
   let summoned = null;
   let redMix = 0;
   let hovering = false;
-  const worm = buffer && status ? createWorm({ buffer, status, colors, pointer, touchedAt: () => lastTouch, seed: () => text, family, den, sleeping: !wormOn }) : null;
+  const worm = buffer && status ? createWorm({ buffer, status, colors, pointer, touchedAt: () => lastTouch, seed: () => text, den, sleeping: !wormOn }) : null;
   const eye = {
     state: "closed",
     lid: spring(0, 0.45, 1),
@@ -181,7 +181,7 @@ export function createWatch({ layer, deskHost, eyeHost, buffer, status, onState,
       summoned.started = Boolean(worm?.summon(now));
       if (!summoned.started && now - summoned.at > 4000) summoned = null;
     } else if (summoned && !worm?.visiting()) summoned = null;
-    const want = summoned || worm?.zap(now) ? 1 : 0;
+    const want = summoned ? 1 : 0;
     if (redMix === want) return false;
     redMix = want > redMix ? Math.min(1, redMix + dt / 0.25) : Math.max(0, redMix - dt / 1.6);
     paintWorm();
@@ -495,23 +495,6 @@ export function createWatch({ layer, deskHost, eyeHost, buffer, status, onState,
     g.textAlign = "left";
   }
 
-  function drawZap({ to, eyes, t }) {
-    const alpha = 0.55 + 0.35 * Math.abs(Math.sin(t * Math.PI * 3));
-    g.lineCap = "round";
-    g.lineWidth = 1;
-    g.strokeStyle = `rgba(${colors.red}, ${alpha.toFixed(3)})`;
-    g.beginPath();
-    for (const d of [-1.2, 1.2]) {
-      g.moveTo(eyes.x + d, eyes.y);
-      g.lineTo(to.x + d * 0.4, to.y);
-    }
-    g.stroke();
-    g.fillStyle = `rgba(${colors.red}, ${(0.35 * alpha).toFixed(3)})`;
-    g.beginPath();
-    g.arc(to.x, to.y, 3 + 3 * t, 0, Math.PI * 2);
-    g.fill();
-    g.lineCap = "butt";
-  }
 
   function drawHandShape(points, vis, now, tips, label, side) {
     g.lineWidth = 0.75;
@@ -828,8 +811,6 @@ export function createWatch({ layer, deskHost, eyeHost, buffer, status, onState,
     const repairBusy = drawRepair(now);
     if (box && eye.openNow > 0.001) drawEye(box, now);
     worm?.drawRadar(g, now, width);
-    const zap = worm?.zap(now);
-    if (zap) drawZap(zap);
     const deskBusy = drawDesk(now, dt);
     report(now);
     if (eyeBusy || deskBusy || wormBusy || repairBusy || redBusy) raf = requestAnimationFrame(tick);

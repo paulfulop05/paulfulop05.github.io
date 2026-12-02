@@ -255,7 +255,6 @@
       "url": null
     }
   ],
-  "wallRepos": [],
   "siteStack": [
     {
       "name": "Vanilla JS",
@@ -269,5 +268,22 @@
       "name": "GitHub Pages",
       "via": "hosting"
     }
-  ]
+  ],
+  "stack": {
+    "languages": ["C", "C++", "C#", "Java", "Python", "TypeScript"],
+    "frameworks": [".NET", "Express", "JavaFX", "Qt", "React", "React Native"],
+    "tools": ["Firebase", "MVC", "Next.js", "Node.js", "PostgreSQL", "Prisma", "pygame"],
+    "concepts": [
+      "Object-Oriented Programming",
+      "Data Structures",
+      "Algorithms",
+      "Design Patterns",
+      "Software Engineering Principles",
+      "Operating Systems",
+      "REST API",
+      "Git",
+      "Agile",
+      "MVC"
+    ]
+  }
 }

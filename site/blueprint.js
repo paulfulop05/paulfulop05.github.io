@@ -1,5 +1,3 @@
-import { FAMILY, familyShape, childShape, teddyShape, freeHand } from "./family.js";
-
 const MARK = ["M0 12L12 0H16V32H29L38 23V43L33 48H16V80H0Z", "M50 0H88V16H57L50 23V57L57 64H88L72 80H50L34 64V16Z"];
 const SIZE = [88, 80];
 const ROOT = [8, 90];
@@ -8,11 +6,7 @@ const GROW = { step: 1.1, kill: 1.9, reach: 14, rate: 30, jitter: 0.16, cap: 900
 const FIELD = { cell: 1, sigma: 1.6, rest: 0.45 };
 const ECHO = { ms: 1400, rise: 380, fresh: 450, start: 0.85 };
 const CYCLE = { hold: 7000, rest: 1400, back: 1.6 };
-const TEDDY = { chance: 0.35, at: 0.3, fall: 260, notice: 900, back: 32, pick: 420, home: 48 };
-const WALK = { every: 48000, leg: 3200, turn: 1200, fadeIn: 400, fadeOut: 250 };
-const ABOUT = ["father of three", "age 41"];
 const RULE = { gap: 4, dx: 3 };
-const GLOW = { band: 0.2, ms: 2000, eyes: 0.43, touch: 2500, levels: 12, lift: 0.2, gain: 0.95, in: 300 };
 const TICK = { every: 1000, load: 24, size: 2.6 };
 const LOAD = [4, 16, 64, 256];
 const WIDTH = [0.5, 0.75, 1.05, 1.45, 1.95];
@@ -20,7 +14,6 @@ const ALPHA = [0.5, 0.62, 0.74, 0.86, 0.95];
 const MM = 25.4 / 96;
 const TAU = Math.PI * 2;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const fine = matchMedia("(pointer: fine)");
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth = (v) => {
   const t = clamp(v, 0, 1);
@@ -72,7 +65,7 @@ function sampleMark(points, random) {
   return { ax, ay };
 }
 
-export function createBlueprint(host, { points = 0, from = "", to = "", owner = "", family = false, portrait = "" } = {}) {
+export function createBlueprint(host, { points = 0, from = "", owner = "" } = {}) {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   host.append(canvas);
@@ -291,15 +284,12 @@ export function createBlueprint(host, { points = 0, from = "", to = "", owner = 
 
   let W = 0, H = 0, dpr = 1, S = 1, ox = 0, oy = 0, liftPx = 8, narrow = false;
   let d = { x0: 0, y0: 0, x1: 0, y1: 0, top: 0 }, panel = null, chart = null, twin = 0, block = 0;
-  let colors = null, base = null, raf = 0, last = 0, inView = true, live = true, story = null, storyTrip = -1, zapUntil = 0, walkTimer = 0;
-  const walker = { x: 1, moving: false, dir: -1, arrived: false, trip: null, trips: 0, nextAt: 0, shownAt: 0, hiddenAt: 0, teddy: Math.random() < TEDDY.chance };
-  let secY = 0, secTarget = 0, pointerIn = false, cover = null, tapped = false, tapTimer = 0, liveY = null, liveSince = 0;
-  const trail = [];
-  const face = { img: null, lum: null, w: 0, h: 0, x: 0, y: 0 };
+  let colors = null, base = null, raf = 0, last = 0, inView = true, live = true;
+  let secY = 0, secTarget = 0, pointerIn = false, cover = null;
 
   function recolorNow() {
     const s = getComputedStyle(host);
-    colors = { ink: rgbOf(s.getPropertyValue("--ink").trim(), "#d8d1cc"), dim: rgbOf(s.getPropertyValue("--dim").trim(), "#7d8581"), accent: rgbOf(s.getPropertyValue("--accent").trim(), "#ff2fb3"), red: rgbOf(s.getPropertyValue("--color1").trim(), "#e5534b"), paper: surfaceOf(host) };
+    colors = { ink: rgbOf(s.getPropertyValue("--ink").trim(), "#d8d1cc"), dim: rgbOf(s.getPropertyValue("--dim").trim(), "#7d8581"), accent: rgbOf(s.getPropertyValue("--accent").trim(), "#ff2fb3"), paper: surfaceOf(host) };
   }
 
   const rest = () => oy + 36 * S;
@@ -333,92 +323,7 @@ export function createBlueprint(host, { points = 0, from = "", to = "", owner = 
     oy = d.y1 - 4 - ROOT[1] * S;
     secY = secTarget = pointerIn ? secTarget : rest();
     base = cover = null;
-    fitFace();
     return true;
-  }
-
-  function fitFace() {
-    if (!face.img || !(d.y1 > d.y0)) return;
-    const h = Math.round(d.y1 - d.y0);
-    const w = Math.round((h * face.img.naturalWidth) / face.img.naturalHeight);
-    const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-    c.canvas.width = w;
-    c.canvas.height = h;
-    c.drawImage(face.img, 0, 0, w, h);
-    const px = c.getImageData(0, 0, w, h).data;
-    face.lum = new Float32Array(w * h);
-    for (let i = 0; i < w * h; i++) {
-      const l = (0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2]) / 255;
-      face.lum[i] = l > 0.97 ? 0 : smooth((l - 0.15) / 0.75);
-    }
-    Object.assign(face, { w, h, x: Math.round((d.x0 + d.x1) / 2 - w / 2), y: Math.round(d.y0) });
-  }
-
-  const lightAt = (x, y) => {
-    const u = Math.round(x - face.x), v = Math.round(y - face.y);
-    return u < 0 || v < 0 || u >= face.w || v >= face.h ? 0 : face.lum[v * face.w + u];
-  };
-
-  function mark(y, now) {
-    const tail = trail[trail.length - 1];
-    if (tail && Math.abs(tail.y - y) < 1) tail.t = now;
-    else trail.push({ y, t: now });
-  }
-
-  function glowAt(y, now) {
-    const band = GLOW.band * (d.y1 - d.y0);
-    let w = 0;
-    const bump = (at, strength) => {
-      const gap = Math.abs(y - at);
-      if (gap < band && strength > 0) w = Math.max(w, strength * (0.5 + 0.5 * Math.cos((Math.PI * gap) / band)));
-    };
-    if (liveY !== null) bump(liveY, reduced.matches ? 1 : Math.min(1, (now - liveSince) / GLOW.in));
-    for (const spot of trail) bump(spot.y, 1 - (now - spot.t) / GLOW.ms);
-    return w;
-  }
-
-  function settleLive(now) {
-    if (liveY === null) return;
-    if (pointerIn || tapped) {
-      if (pointerIn) liveY = secTarget;
-      return;
-    }
-    if (!reduced.matches) mark(liveY, now);
-    liveY = null;
-  }
-
-  function drawGlow(c) {
-    if (!face.lum || (!trail.length && liveY === null)) return;
-    const now = performance.now();
-    c.save();
-    const rows = Math.floor((d.y1 - d.top) / RULE.gap) + 1;
-    const paths = Array.from({ length: GLOW.levels + 1 }, () => new Path2D());
-    for (let i = 0; i < rows; i++) {
-      const y = d.top + i * RULE.gap;
-      const w = glowAt(y, now);
-      const t = (elapsed - (i / rows) * ECHO.ms * ECHO.start) / ECHO.rise;
-      if (w <= 0.01 || t < 1) continue;
-      const rise = liftPx, v = (y - oy) / S;
-      const lift = GLOW.lift * liftPx;
-      let px = d.x0, py = y - height((d.x0 - ox) / S, v) * rise - lightAt(d.x0, y) * lift;
-      for (let x = d.x0 + RULE.dx; x <= d.x1 + 0.01; x += RULE.dx) {
-        const ny = y - height((x - ox) / S, v) * rise - lightAt(x, y) * lift;
-        const q = Math.round(Math.min(1, GLOW.gain * w * lightAt(x - RULE.dx / 2, y)) * GLOW.levels);
-        if (q > 0) {
-          paths[q].moveTo(px, py);
-          paths[q].lineTo(x, ny);
-        }
-        px = x;
-        py = ny;
-      }
-    }
-    c.lineWidth = 1.2;
-    paths.forEach((path, q) => {
-      if (!q) return;
-      c.strokeStyle = `rgba(${colors.ink},${(q / GLOW.levels).toFixed(3)})`;
-      c.stroke(path);
-    });
-    c.restore();
   }
 
   function text(c, s, x, y, size, color, align = "left") {
@@ -746,211 +651,22 @@ export function createBlueprint(host, { points = 0, from = "", to = "", owner = 
       cover ||= layer(drawOver);
       g.drawImage(base, 0, 0);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawGlow(g);
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.drawImage(cover, 0, 0);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
     } else {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       drawUnder(g);
-      drawGlow(g);
       drawOver(g);
     }
     drawSection(g);
-    drawFamily(g);
   }
-
-  const familyScale = () => 25 / FAMILY.h;
-  const familySpan = () => Math.max(0, panel.x1 - panel.x0 - 12 - FAMILY.width * familyScale());
-  const familyX = () => panel.x0 + 6 + walker.x * familySpan();
-
-  function wakeAt(at) {
-    clearTimeout(walkTimer);
-    walkTimer = setTimeout(() => {
-      last = 0;
-      request();
-    }, Math.max(0, at - performance.now()));
-  }
-
-  function stroll(now) {
-    if (reduced.matches || phase === "static") {
-      Object.assign(walker, { x: 0, moving: false, arrived: true, trip: null });
-      walker.shownAt ||= now - WALK.fadeIn;
-      return;
-    }
-    if (!walker.arrived) {
-      const p = N && !done ? (N - aliveCount) / N : 1;
-      walker.x = 1 - p;
-      walker.dir = -1;
-      walker.moving = p > 0 && p < 1;
-      if (p >= 1) {
-        Object.assign(walker, { x: 0, moving: false, arrived: true, shownAt: now, nextAt: now + WALK.every - 2 * WALK.leg - WALK.turn });
-        wakeAt(walker.nextAt);
-      }
-      return;
-    }
-    const t = walker.trip;
-    if (!t) {
-      walker.moving = false;
-      if (now >= walker.nextAt && !story && now >= zapUntil) {
-        walker.trip = { at: now };
-        walker.trips += 1;
-        walker.hiddenAt = now;
-        walker.teddy = Math.random() < TEDDY.chance;
-      } else return;
-    }
-    const k = now - walker.trip.at;
-    if (k < WALK.leg) Object.assign(walker, { x: k / WALK.leg, dir: 1, moving: true });
-    else if (k < WALK.leg + WALK.turn) Object.assign(walker, { x: 1, moving: false });
-    else if (k < 2 * WALK.leg + WALK.turn) Object.assign(walker, { x: 1 - (k - WALK.leg - WALK.turn) / WALK.leg, dir: -1, moving: true });
-    else {
-      Object.assign(walker, { x: 0, moving: false, trip: null, shownAt: now, nextAt: walker.trip.at + WALK.every });
-      wakeAt(walker.nextAt);
-    }
-  }
-
-  function familyBusy(now) {
-    if (!family || !panel || reduced.matches) return false;
-    const fading = walker.arrived && !walker.moving && walker.x === 0 && now - walker.shownAt < WALK.fadeIn + 50;
-    return walker.moving || Boolean(walker.trip) || fading || (walker.hiddenAt && now - walker.hiddenAt < WALK.fadeOut + 50);
-  }
-
-  function aboutAlpha(now) {
-    if (story) return 0;
-    if (walker.moving || walker.x > 0) return walker.hiddenAt ? 1 - clamp((now - walker.hiddenAt) / WALK.fadeOut, 0, 1) : 0;
-    return walker.arrived ? clamp((now - walker.shownAt) / WALK.fadeIn, 0, 1) : 0;
-  }
-
-  function tellStory(now, ox, s, walking, dir) {
-    if (reduced.matches || !walking && !story) return;
-    const slot = ox + FAMILY.xs[4] * s;
-    if (!story && walking && dir < 0 && walker.teddy && storyTrip !== walker.trips && 1 - walker.x >= TEDDY.at) {
-      const [hx, hy] = freeHand(FAMILY.xs[4], FAMILY.people[4], 1);
-      story = { at: now, last: now, stage: "drop", x: slot, dropX: ox + (hx + 0.3) * s, fromY: hy + 2.2 };
-      storyTrip = walker.trips;
-    }
-    if (!story) return;
-    const dt = Math.min(0.05, (now - story.last) / 1000);
-    story.last = now;
-    if (story.stage === "drop" && now - story.at >= TEDDY.notice) {
-      story.stage = "back";
-      story.x = slot;
-    } else if (story.stage === "back") {
-      story.x = Math.min(story.dropX - 1, story.x + dt * TEDDY.back);
-      if (story.x >= story.dropX - 1.5) {
-        story.stage = "pick";
-        story.pickAt = now;
-      }
-    } else if (story.stage === "pick" && now - story.pickAt >= TEDDY.pick) story.stage = "home";
-    else if (story.stage === "home") {
-      story.x -= dt * TEDDY.home;
-      if (story.x <= slot) {
-        story = null;
-        if (!walker.moving && walker.x === 0) walker.shownAt = now;
-      }
-    }
-  }
-
-  function paintShape(c, shape, rgb, zap = false) {
-    c.strokeStyle = `rgba(${rgb},0.8)`;
-    c.fillStyle = `rgba(${rgb},0.8)`;
-    c.lineWidth = 0.9;
-    c.lineCap = "round";
-    c.beginPath();
-    for (const [x1, y1, x2, y2] of shape.lines) {
-      c.moveTo(x1, y1);
-      c.lineTo(x2, y2);
-    }
-    for (const [cx, cy, r] of shape.heads) {
-      c.moveTo(cx + r, cy);
-      c.arc(cx, cy, r, 0, TAU);
-    }
-    c.stroke();
-    c.beginPath();
-    for (const [cx, cy] of shape.joints) {
-      c.moveTo(cx + 0.8, cy);
-      c.arc(cx, cy, 0.8, 0, TAU);
-    }
-    c.fill();
-    if (zap && shape.heads[0]) {
-      const [cx, cy, r] = shape.heads[0];
-      c.fillStyle = `rgba(${colors.red},0.95)`;
-      c.beginPath();
-      c.arc(cx, cy, r, 0, TAU);
-      c.fill();
-    }
-  }
-
-  function paintTeddy(c, x, y, rgb) {
-    c.fillStyle = `rgba(${rgb},0.85)`;
-    c.beginPath();
-    for (const [cx, cy, r] of teddyShape(x, y)) {
-      c.moveTo(cx + r, cy);
-      c.arc(cx, cy, r, 0, TAU);
-    }
-    c.fill();
-  }
-
-  function drawFamily(c) {
-    if (!family || !panel || !colors) return;
-    const now = performance.now();
-    const s = familyScale();
-    stroll(now);
-    const walking = walker.moving;
-    const dir = walker.dir;
-    const ox = familyX();
-    const oy = block + 19;
-    const walk = walking ? (ox - panel.x0 - 6) / s : 0;
-    const about = aboutAlpha(now);
-    if (about > 0) ABOUT.forEach((line, k) => text(c, line, panel.x1 - 6, block + 30 + k * 10, 8, `rgba(${colors.dim},${(0.95 * about).toFixed(3)})`, "right"));
-    tellStory(now, ox, s, walking, dir);
-    const kid = story && story.stage !== "drop" ? story : null;
-    c.save();
-    c.translate(ox, oy);
-    c.scale(s, s);
-    paintShape(c, familyShape(walk, dir, { without: kid ? 4 : -1 }), colors.ink, now < zapUntil);
-    if (!story) {
-      const [hx, hy] = freeHand(FAMILY.xs[4], FAMILY.people[4], 1, walk, dir);
-      paintTeddy(c, hx + 0.3, hy + 2.2, colors.ink);
-    }
-    c.restore();
-    if (!story) return;
-    const ground = FAMILY.base - 1.6;
-    if (story.stage === "drop") {
-      const fall = clamp((now - story.at) / TEDDY.fall, 0, 1);
-      c.save();
-      c.translate(story.dropX, oy);
-      c.scale(s, s);
-      paintTeddy(c, 0, story.fromY + (ground - story.fromY) * fall * fall, colors.ink);
-      c.restore();
-      return;
-    }
-    const alarm = story.stage === "back" || story.stage === "pick";
-    const moving = story.stage === "back" || story.stage === "home";
-    const kidDir = story.stage === "home" ? -1 : 1;
-    const shape = childShape(0, moving ? story.x / s : 0, kidDir, story.stage === "pick" ? 1 : 0);
-    c.save();
-    c.translate(story.x, oy);
-    c.scale(s, s);
-    paintShape(c, shape, alarm ? colors.red : colors.ink);
-    if (story.stage === "back") paintTeddy(c, (story.dropX - story.x) / s, ground, colors.ink);
-    else {
-      const [hx, hy] = freeHand(0, FAMILY.people[4], kidDir < 0 ? 1 : -1, moving ? story.x / s : 0, kidDir);
-      paintTeddy(c, story.stage === "pick" ? 1.2 : hx + 0.3 * -kidDir, story.stage === "pick" ? ground : hy + 2.2, colors.ink);
-    }
-    c.restore();
-  }
-
   function pause(name, ms, next) {
     phase = name;
     settled = true;
     base = cover = null;
     clearTimeout(timer);
     const go = () => {
-      if (name === "hold" && (liveY !== null || trail.length)) {
-        timer = setTimeout(go, 400);
-        return;
-      }
       phase = next;
       settled = false;
       base = cover = null;
@@ -994,10 +710,8 @@ export function createBlueprint(host, { points = 0, from = "", to = "", owner = 
     if (!settled) advance(dt);
     secY += (secTarget - secY) * (1 - Math.exp(-dt / 70));
     if (Math.abs(secTarget - secY) < 0.2) secY = secTarget;
-    settleLive(now);
-    while (trail.length && now - trail[0].t > GLOW.ms) trail.shift();
     paint();
-    if (!settled || secY !== secTarget || (trail.length && !reduced.matches) || (liveY !== null && !reduced.matches && now - liveSince < GLOW.in) || story || now < zapUntil || familyBusy(now)) request();
+    if (!settled || secY !== secTarget) request();
   }
 
   function request() {
@@ -1019,11 +733,7 @@ export function createBlueprint(host, { points = 0, from = "", to = "", owner = 
     const x = event.clientX - r.left, y = event.clientY - r.top;
     pointerIn = !event.target?.closest?.(".lb") && x >= d.x0 && x <= d.x1 && y >= d.y0 && y <= d.y1;
     const target = pointerIn ? y : rest();
-    if (pointerIn && face.lum && event.pointerType === "mouse" && liveY === null) {
-      liveY = y;
-      liveSince = performance.now();
-    }
-    if (Math.abs(target - secTarget) < 0.1 && liveY === null) return;
+    if (Math.abs(target - secTarget) < 0.1) return;
     secTarget = target;
     request();
   }
@@ -1032,23 +742,6 @@ export function createBlueprint(host, { points = 0, from = "", to = "", owner = 
     if (!pointerIn) return;
     pointerIn = false;
     secTarget = rest();
-    request();
-  }
-
-  function onTap(event) {
-    if (!face.lum || reduced.matches || fine.matches || event.target.closest("a, .lb")) return;
-    const r = host.getBoundingClientRect();
-    const x = event.clientX - r.left, y = event.clientY - r.top;
-    if (x < d.x0 || x > d.x1 || y < d.y0 || y > d.y1) return;
-    if (liveY === null) liveSince = performance.now();
-    liveY = secTarget = d.y0 + GLOW.eyes * (d.y1 - d.y0);
-    tapped = true;
-    clearTimeout(tapTimer);
-    tapTimer = setTimeout(() => {
-      tapped = false;
-      secTarget = rest();
-      request();
-    }, GLOW.touch);
     request();
   }
 
@@ -1079,19 +772,6 @@ export function createBlueprint(host, { points = 0, from = "", to = "", owner = 
   document.addEventListener("visibilitychange", sync);
   addEventListener("pointermove", onMove, { passive: true });
   document.documentElement.addEventListener("pointerleave", onLeave);
-  addEventListener("click", onTap);
-  if (portrait) {
-    const img = new Image();
-    img.src = portrait;
-    img
-      .decode()
-      .then(() => {
-        if (!live) return;
-        face.img = img;
-        fitFace();
-      })
-      .catch(() => {});
-  }
   document.fonts?.ready.then(() => {
     base = cover = null;
     if (live) paint();
@@ -1105,36 +785,15 @@ export function createBlueprint(host, { points = 0, from = "", to = "", owner = 
       base = cover = null;
       paint();
     },
-    family() {
-      if (!family || !panel || !inView || reduced.matches) return null;
-      const r = canvas.getBoundingClientRect();
-      const s = familyScale();
-      const x = r.left + familyX();
-      const y = r.top + block + 19;
-      const head = FAMILY.base - FAMILY.people[0] * 0.91;
-      return { x0: x, y0: y, x1: x + FAMILY.width * s, y1: y + 25, eyes: { x: x + FAMILY.xs[0] * s, y: y + head * s } };
-    },
-    fire(ms) {
-      zapUntil = performance.now() + ms;
-      last = 0;
-      request();
-    },
-    stats: () => {
-      measure();
-      return { members: Math.max(0, shown - 1), tips: tree.tips, junctions: tree.junctions, reached: N - aliveCount, points: N, done, settled, phase, shown, recorded: count, elapsed, grown: doneAt, S, liftPx, W, H, narrow };
-    },
     destroy() {
       live = false;
       cancelAnimationFrame(raf);
       clearTimeout(timer);
-      clearTimeout(tapTimer);
-      clearTimeout(walkTimer);
       sizeObserver.disconnect();
       viewObserver.disconnect();
       document.removeEventListener("visibilitychange", sync);
       removeEventListener("pointermove", onMove);
       document.documentElement.removeEventListener("pointerleave", onLeave);
-      removeEventListener("click", onTap);
     },
   };
 }

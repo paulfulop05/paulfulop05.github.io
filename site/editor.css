@@ -1,16 +1,17 @@
 body {
   font-family: "Plex Mono", ui-monospace, monospace;
-  --bg: #0c0b0d;
-  --ink: #d8d1cc;
-  --dim: #7d8581;
-  --chrome: #9d9894;
-  --accent: #ff2fb3;
-  --line: #1a191a;
-  --kw: #bd5cff;
-  --str: #f2f2ea;
-  --fn: #6c70e0;
-  --ty: #53b1ca;
-  --num: #8f57ff;
+  --bg: #111214;
+  --ink: #d6d8dc;
+  --dim: #666b73;
+  --chrome: #a5a7aa;
+  --accent: #9aa5b1;
+  --line: #292c31;
+  --kw: #9ab0c4;
+  --str: #b9c4b0;
+  --fn: #c4b8d6;
+  --ty: #a3c4c0;
+  --num: #d3a37a;
+  --color1: #9ab0c4;
   --cell-w: 7.2px;
   --cell-h: 13px;
   --margin: 24px;
@@ -1788,10 +1789,6 @@ a.md-link:hover {
   mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Cpath d=%27M3 8.5l3.2 3.2L13 4.8%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.2%27/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-.buffer:has(.wave[data-panel="1"]) .t-family {
-  display: none;
-}
-
 .t-hang .tx {
   padding-left: calc(9 * var(--cell-w));
   text-indent: calc(-9 * var(--cell-w));
@@ -1855,30 +1852,6 @@ a.md-link.t-org:hover {
 
 .t-done {
   color: var(--dim);
-}
-
-.fam {
-  display: block;
-  width: auto;
-  height: 27px;
-  overflow: visible;
-}
-
-.fam-lines line,
-.fam-lines circle {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 0.9;
-  stroke-linecap: round;
-}
-
-.fam-dots circle {
-  fill: currentColor;
-}
-
-.t-family .fam {
-  height: 26px;
-  color: color-mix(in srgb, var(--ink) 80%, transparent);
 }
 
 .arc-shot {

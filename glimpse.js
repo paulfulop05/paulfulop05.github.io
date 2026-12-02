@@ -136,7 +136,7 @@ const KIND_ALPHA = { keyword: 0.75, string: 0.66, number: 0.75, function: 0.79, 
 const KIND_TINT = { keyword: "keyword", string: "string", number: "number", function: "function", type: "type", comment: "comment", member: "member", ident: "ident", punct: "punct" };
 const KEYWORDS = new Set("import property readonly required default signal alias var let const function return if else for while do switch case break continue new delete typeof instanceof in of true false null undefined this root parent id on async await class extends static local then elseif end nil and or not repeat until struct enum typedef sizeof unsigned signed int long short char float double void bool static_assert goto extern inline export interface type def module require include extend self super yield try catch finally throw throws raise rescue ensure unless begin public private protected internal override virtual abstract namespace using fun val package object companion lambda with as from is elif except pass None True False nameof get set".split(" "));
 const COMMENT = { qml: "//", js: "//", c: "//", cpp: "//", java: "//", csharp: "//", typescript: "//", lua: "--", ruby: "#", shell: "#", python: "#", text: null };
-const MONO = { name: "", accent: "#ebe6db", bg: "#050505", fg: "#ebe6db", kinds: { keyword: "#ebe6db", string: "#ebe6db", number: "#ebe6db", function: "#ebe6db", type: "#ebe6db", comment: "#ebe6db", text: "#ebe6db" } };
+const SLATE = { name: "slate", light: false, accent: "#9aa5b1", bg: "#111214", fg: "#d6d8dc", kinds: { keyword: "#9ab0c4", string: "#b9c4b0", number: "#d3a37a", function: "#c4b8d6", type: "#a3c4c0", comment: "#666b73", text: "#d6d8dc" } };
 const NOTE_TEXT = "// cs student. i like coding :))";
 const touchMode = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 // Bump when wall.json or wall.txt changes; browsers may keep fetched copies after a hard refresh.
@@ -145,7 +145,6 @@ const EM_TOP = 1025 / 1300;
 const GLYPH_Y = 1 + FONT_PX * EM_TOP;
 const EYE = { upper: 0.47, lower: 0.37, iris: 0.33, reach: 0.5, rise: 0.14 };
 const IRIS_ZOOM = { response: 0.8, near: 0.92, far: 1.15, span: 2000, locked: 0.9, pulse: 1.12, pulseMs: 320 };
-const DEFAULT_THEME = "slate";
 const FROST = { blur: 1.6, tint: 0.85, ms: 250 };
 const EYE_GLYPH_W = EYE_GLYPH_PX * 0.6;
 const EYE_GLYPH_H = EYE_GLYPH_PX * 1.08;
@@ -303,10 +302,7 @@ function planVisit(data, fallback) {
       [files[k], files[j]] = [files[j], files[k]];
     }
   }
-  const themes = data?.themes?.length ? data.themes : [MONO];
-  const dark = themes.filter((candidate) => !candidate.light);
-  const pool = dark.length ? dark : themes;
-  const theme = themes.find((candidate) => candidate.name === DEFAULT_THEME) || pool[Math.floor(random() * pool.length)];
+  const theme = SLATE;
   const rowsOf = (file) => {
     const marker = COMMENT[file.lang] || "//";
     const header = file.repo ? [{ text: compact ? `${marker} -- ${file.path} --` : `${marker} ── ${file.repo}/${file.path} ──`, num: null }, { text: "", num: null }] : [];
@@ -320,7 +316,6 @@ function planVisit(data, fallback) {
     logical: rows.slice(),
     pristine: rows.slice(),
     streamStart: 0,
-    themes,
     theme,
   };
 }
@@ -1627,23 +1622,6 @@ async function ghostUndo(token) {
   return true;
 }
 
-async function ghostColors(token) {
-  const alive = () => token === ghost.token;
-  if (!visit.theme.name || !wall) return;
-  ghost.act = true;
-  if (!(await cmdType(`:colorscheme ${visit.theme.name}`, alive))) return;
-  const pane = wall.panes[0];
-  for (let r = wall.band[0]; r <= wall.band[1]; r++) {
-    for (let c = pane.c0; c <= paneRight(pane); c++) {
-      const i = r * wall.cols + c;
-      if (wall.chars[i] !== " ") addFade(i, INK, wall.alphas[i], 900);
-    }
-    await sleep(16);
-    if (!alive()) return;
-  }
-  await sleep(beat(700));
-}
-
 function scheduleCycle(delay) {
   if (paused || destroyed || (!features.ghostRewrite && !features.ghostComment && !features.terminal)) return;
   clearTimeout(director.timer);
@@ -1708,7 +1686,6 @@ async function workAct(alive) {
   if (alive() && token === ghost.token) {
     if (features.ghostComment && !ghost.themeShown) {
       ghost.themeShown = true;
-      await ghostColors(token);
     } else if (features.terminal && !(await ghostTerminal(token))) {
       if (features.ghostRewrite) await ghostRewrite(token);
     } else if (features.ghostRewrite) {

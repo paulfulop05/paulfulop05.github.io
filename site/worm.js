@@ -11,7 +11,6 @@ const RIPPLE_MS = 650;
 const REPAIR_WAIT = [5000, 8000];
 const REPAIR_LATE = 4000;
 const VISIT = { first: 45000, every: [70000, 140000], stay: [9000, 15000], fadeIn: 1200, fadeOut: 2500, orbit: 34 };
-const GUARD = { first: 20000, every: [70000, 150000], look: 700, zap: 900 };
 const GLYPH_PX = 5.5;
 const FW = GLYPH_PX * 0.6;
 const FH = GLYPH_PX * 1.08;
@@ -66,7 +65,7 @@ function pointAt(plan, pos) {
   return { x: pts[i].x + (pts[i + 1].x - pts[i].x) * t, y: pts[i].y + (pts[i + 1].y - pts[i].y) * t };
 }
 
-export function createWorm({ buffer, status, colors, pointer, touchedAt, seed, family = null, den = null, sleeping = false }) {
+export function createWorm({ buffer, status, colors, pointer, touchedAt, seed, den = null, sleeping = false }) {
   const size = { cw: 7.2, ch: 13 };
   const holeMarks = typeof Highlight === "function" && globalThis.CSS?.highlights ? new Highlight() : null;
   if (holeMarks) CSS.highlights.set("worm-eaten", holeMarks);
@@ -84,9 +83,6 @@ export function createWorm({ buffer, status, colors, pointer, touchedAt, seed, f
   let head = null;
   let headLen = 0;
   let homeAt = null;
-  let familyAt = performance.now() + GUARD.first;
-  let zapAt = 0;
-  let zapped = false;
   let data = [];
   let bites = [];
   let plan = null;
@@ -529,16 +525,6 @@ export function createWorm({ buffer, status, colors, pointer, touchedAt, seed, f
       goEye(now);
       return;
     }
-    const fam = awake(now) && now >= familyAt && head && !head.under && frame ? family?.box() : null;
-    if (fam) {
-      familyAt = now + between(...GUARD.every);
-      aim({ kind: "family", label: "/family  [1/1]" }, now);
-      mode = "seek";
-      until = now + GUARD.look + GUARD.zap;
-      zapAt = now + GUARD.look;
-      zapped = false;
-      return;
-    }
     const token = awake(now) && bounds && (mode === "lurk" || Math.random() < 0.7) ? findToken(now) : null;
     if (token) {
       aim(token, now);
@@ -606,7 +592,7 @@ export function createWorm({ buffer, status, colors, pointer, touchedAt, seed, f
     trail = trail.filter((p) => p.f !== "b");
     holes = holes.filter((h) => h.f !== "b");
     ripples = ripples.filter((m) => m.f !== "b");
-    if (target?.kind === "code" || target?.kind === "family") target = null;
+    if (target?.kind === "code") target = null;
     if (pending?.to.f === "b") {
       const at = home();
       pending = { to: at, then: { purpose: "home", points: neckFrom(at) } };
@@ -689,10 +675,6 @@ export function createWorm({ buffer, status, colors, pointer, touchedAt, seed, f
   function aimRect() {
     if (!target) return null;
     if (target.kind === "eye") return eyeRect;
-    if (target.kind === "family") {
-      const fam = family?.box();
-      return fam ? { cx: (fam.x0 + fam.x1) / 2, cy: (fam.y0 + fam.y1) / 2, w: fam.x1 - fam.x0, h: fam.y1 - fam.y0 } : null;
-    }
     const a = screenOf({ f: "b", x: target.box.x0, y: target.box.y0 });
     const w = target.box.x1 - target.box.x0;
     const h = target.box.y1 - target.box.y0;
@@ -754,13 +736,8 @@ export function createWorm({ buffer, status, colors, pointer, touchedAt, seed, f
     else if (mode === "inside") stayInside(now, dt);
     else {
       if (awake(now)) phase += dt * 1.1;
-      if (mode === "seek" && target?.kind === "family" && now >= zapAt && !zapped) {
-        zapped = true;
-        family?.fire(GUARD.zap);
-      }
       if (now >= until) {
-        if (mode === "seek" && target?.kind === "family") goHome(now);
-        else if (mode === "seek") go(now, false);
+        if (mode === "seek") go(now, false);
         else decide(now);
       }
     }
@@ -1159,19 +1136,12 @@ export function createWorm({ buffer, status, colors, pointer, touchedAt, seed, f
       if (!asleep) return;
       asleep = false;
       nextVisitAt = Math.max(nextVisitAt, now + VISIT.first);
-      familyAt = Math.max(familyAt, now + GUARD.first);
       if (frame) goHome(now);
       else mode = "rest";
     },
-    zap(now) {
-      if (target?.kind !== "family" || mode !== "seek" || now < zapAt || now >= until) return null;
-      const to = headAt();
-      const eyes = family?.box()?.eyes;
-      return to && eyes ? { to, eyes, t: (now - zapAt) / GUARD.zap } : null;
-    },
     describe(now) {
       if (asleep) return { text: "asleep", hot: false, label: null };
-      const hunt = target?.kind === "code" || target?.kind === "family" ? target.label : null;
+      const hunt = target?.kind === "code" ? target.label : null;
       if (mode === "rest") return { text: "resting", hot: false, label: null };
       if (inside) return { text: "inside eye", hot: true, label: null };
       if (now - bitAt < 700) return { text: "eating", hot: true, label: hunt };

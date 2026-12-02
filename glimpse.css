@@ -186,6 +186,17 @@ body {
   letter-spacing: 0;
 }
 
+.switch.is-solo a.has-label {
+  width: auto;
+  padding: 0 2px;
+}
+
+.switch-label {
+  font: 400 10px/13px "Plex Mono", ui-monospace, monospace;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
 .switch.is-solo svg {
   display: block;
   width: 14px;

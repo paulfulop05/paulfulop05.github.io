@@ -98,11 +98,30 @@ const wrap = (text, width = 76) => {
 
 // ---------- 1. Sync HTML / JS / SVG identity ----------
 function syncIdentity() {
-  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   const domain = esc(ID.domain);
   const tagline = esc(ID.tagline);
-  const ghUrl = `https://github.com/${encodeURIComponent(OWNER)}`;
   const barTitle = esc(ID.barTitle || ID.name.toUpperCase());
+  const linkNav = () => {
+    const links = CONFIG.links || [];
+    if (!Array.isArray(links)) throw new Error("portfolio.config.json links must be an array");
+    const items = links.map((link) => {
+      if (!link?.label || !link?.url) throw new Error("Each configured link must have a label and URL");
+      const label = String(link.label);
+      const icon = link.icon?.path
+        ? `<svg${link.icon.slug === "mail" ? ' class="icon-mail"' : ""} viewBox="${esc(link.icon.viewBox || "0 0 24 24")}" aria-hidden="true" focusable="false"><path d="${esc(link.icon.path)}"/></svg>`
+        : `<span class="switch-label">${esc(label)}</span>`;
+      const className = link.icon?.path ? "" : ' class="has-label"';
+      const rel = /^https?:\/\//i.test(link.url) ? ' rel="me"' : "";
+      return `<a${className} href="${esc(link.url)}"${rel} aria-label="${esc(label)}" data-tip="${esc(label)}">${icon}</a>`;
+    });
+    return `<nav class="switch is-solo" aria-label="Elsewhere">${items.map((item) => `\n      ${item}`).join("")}\n    </nav>`;
+  };
+  const renderLinks = (html) => {
+    const nav = /<nav class="switch is-solo" aria-label="Elsewhere">[\s\S]*?<\/nav>/;
+    if (!nav.test(html)) throw new Error("Could not find the social-link navigation in page HTML");
+    return html.replace(nav, () => linkNav());
+  };
 
   // favicon.svg
   let fav = read("favicon.svg");
@@ -115,9 +134,9 @@ function syncIdentity() {
     .replace(/<title>[^<]*<\/title>/, `<title>${domain}</title>`)
     .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${domain} — a quiet wall of code. ${tagline}">`)
     .replace(/(<a class="brand"[^>]*>.*?<span>)[^<]*(<\/span><\/a>)/s, `$1${domain}$2`)
-    .replace(/<a href="https:\/\/github\.com\/[^"]*" rel="me">github<\/a>/, `<a href="${ghUrl}" rel="me">github</a>`)
     .replace(/<h1 class="sr-only">[^<]*<\/h1>/, `<h1 class="sr-only">${domain} — ${tagline}</h1>`)
     .replace(/<p class="note" aria-hidden="true">\/\/ [^<]*<\/p>/, `<p class="note" aria-hidden="true">// ${tagline}</p>`);
+  idx = renderLinks(idx);
   write("index.html", idx);
 
   // site/index.html
@@ -126,9 +145,9 @@ function syncIdentity() {
     .replace(/<title>[^<]*<\/title>/, `<title>${domain}</title>`)
     .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${domain} — work and projects, opened in an editor.">`)
     .replace(/(<a class="brand"[^>]*>.*?<span>)[^<]*(<\/span><\/a>)/s, `$1${domain}$2`)
-    .replace(/<a href="https:\/\/github\.com\/[^"]*" rel="me">([\s\S]*?)<\/a>/, `<a href="${ghUrl}" rel="me">$1</a>`)
     .replace(/<h1 class="sr-only">[^<]*<\/h1>/, `<h1 class="sr-only">${domain} — work and projects.</h1>`)
     .replace(/<span class="bar-title">[^<]*<\/span>/, `<span class="bar-title">${barTitle}</span>`);
+  sIdx = renderLinks(sIdx);
   write("site/index.html", sIdx);
 
   // glimpse.js
@@ -235,8 +254,11 @@ const projects = CONFIG.projects.map((p) => {
   const code = projectCode(p);
   const full = p.githubRepo || null;
   const facts = repoFacts(full);
+  const mediaUrl = (s) =>
+    "/" + s.replace(/\\/g, "/").replace(/^(\.{1,2}\/)+/, "").replace(/^\/+/, "");
+
   const images = (p.shots || []).map((s, i) => ({
-    file: s.startsWith("shots/") ? s : `shots/${path.basename(s)}`,
+    file: mediaUrl(s),
     source: s,
     alt: `${p.name} ${/\.gif$/i.test(s) ? "preview" : "screenshot"} ${i + 1}`,
     xray: false,
@@ -417,7 +439,6 @@ write("site/content.json", {
   work: (CONFIG.work || []).map((item) => ({ ...item, icon: item.icon || null })),
   achievements: CONFIG.achievements || [],
   cv: CONFIG.cv || null,
-  talks: CONFIG.talks || [],
   links: CONFIG.links || [],
   more: MORE,
 });

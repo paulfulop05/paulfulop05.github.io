@@ -1,6 +1,6 @@
 {
  "owner": "paulfulop05",
- "fetchedAt": "2026-12-02T00:24:40.496Z",
+ "fetchedAt": "2026-12-02T12:57:18.071Z",
  "about": {
   "repo": "paulfulop05",
   "lines": [
@@ -131,15 +131,21 @@
    ],
    "images": [
     {
-     "file": "shots/elderycare.png",
-     "source": "shots/elderycare.png",
+     "file": "/assets/shots/elderycare/elderycare.png",
+     "source": "assets/shots/elderycare/elderycare.png",
      "alt": "elderyCare screenshot 1",
      "xray": false
     },
     {
-     "file": "shots/clips/elderycare.gif",
-     "source": "shots/clips/elderycare.gif",
-     "alt": "elderyCare preview 2",
+     "file": "/assets/shots/elderycare/elderycare.jpg",
+     "source": "assets/shots/elderycare/elderycare.jpg",
+     "alt": "elderyCare screenshot 2",
+     "xray": false
+    },
+    {
+     "file": "/assets/shots/elderycare/elderycare.gif",
+     "source": "assets/shots/elderycare/elderycare.gif",
+     "alt": "elderyCare preview 3",
      "xray": false
     }
    ],
@@ -159,6 +165,8 @@
     "Built with Next.js · React · TypeScript · Prisma · PostgreSQL · Tailwind CSS",
     "",
     "\u0001IMG1\u0001",
+    "",
+    "\u0001IMG2\u0001",
     "",
     "[Visit](https://elderycare.vercel.app/)"
    ]
@@ -212,14 +220,14 @@
    ],
    "images": [
     {
-     "file": "shots/eco-rewards.jpg",
-     "source": "shots/eco-rewards.jpg",
+     "file": "/assets/shots/eco-rewards/eco-rewards.jpg",
+     "source": "assets/shots/eco-rewards/eco-rewards.jpg",
      "alt": "Eco Rewards screenshot 1",
      "xray": false
     },
     {
-     "file": "shots/clips/eco-rewards.gif",
-     "source": "shots/clips/eco-rewards.gif",
+     "file": "/assets/shots/eco-rewards/eco-rewards.gif",
+     "source": "assets/shots/eco-rewards/eco-rewards.gif",
      "alt": "Eco Rewards preview 2",
      "xray": false
     }
@@ -355,15 +363,21 @@
    ],
    "images": [
     {
-     "file": "shots/tli.png",
-     "source": "shots/tli.png",
+     "file": "/assets/shots/tli/tli.png",
+     "source": "assets/shots/tli/tli.png",
      "alt": "Toy Language Interpreter screenshot 1",
      "xray": false
     },
     {
-     "file": "shots/clips/tli.gif",
-     "source": "shots/clips/tli.gif",
-     "alt": "Toy Language Interpreter preview 2",
+     "file": "/assets/shots/tli/tli.jpg",
+     "source": "assets/shots/tli/tli.jpg",
+     "alt": "Toy Language Interpreter screenshot 2",
+     "xray": false
+    },
+    {
+     "file": "/assets/shots/tli/tli.gif",
+     "source": "assets/shots/tli/tli.gif",
+     "alt": "Toy Language Interpreter preview 3",
      "xray": false
     }
    ],
@@ -384,6 +398,8 @@
     "Built with Java · JavaFX · MVC",
     "",
     "\u0001IMG1\u0001",
+    "",
+    "\u0001IMG2\u0001",
     ""
    ]
   },
@@ -485,15 +501,21 @@
    ],
    "images": [
     {
-     "file": "shots/chess.png",
-     "source": "shots/chess.png",
+     "file": "/assets/shots/chess/chess.png",
+     "source": "assets/shots/chess/chess.png",
      "alt": "Chess Game screenshot 1",
      "xray": false
     },
     {
-     "file": "shots/clips/chess.gif",
-     "source": "shots/clips/chess.gif",
-     "alt": "Chess Game preview 2",
+     "file": "/assets/shots/chess/chess.jpg",
+     "source": "assets/shots/chess/chess.jpg",
+     "alt": "Chess Game screenshot 2",
+     "xray": false
+    },
+    {
+     "file": "/assets/shots/chess/chess.gif",
+     "source": "assets/shots/chess/chess.gif",
+     "alt": "Chess Game preview 3",
      "xray": false
     }
    ],
@@ -511,6 +533,8 @@
     "Built with C# · .NET",
     "",
     "\u0001IMG1\u0001",
+    "",
+    "\u0001IMG2\u0001",
     ""
    ]
   },
@@ -624,15 +648,9 @@
    ],
    "images": [
     {
-     "file": "shots/psh.png",
-     "source": "shots/psh.png",
-     "alt": "psh screenshot 1",
-     "xray": false
-    },
-    {
-     "file": "shots/clips/psh.gif",
-     "source": "shots/clips/psh.gif",
-     "alt": "psh preview 2",
+     "file": "/assets/shots/psh/psh.gif",
+     "source": "assets/shots/psh/psh.gif",
+     "alt": "psh preview 1",
      "xray": false
     }
    ],
@@ -649,8 +667,6 @@
     "finish.",
     "",
     "Built with C",
-    "",
-    "\u0001IMG1\u0001",
     ""
    ]
   },
@@ -765,14 +781,14 @@
    ],
    "images": [
     {
-     "file": "shots/obstruction.png",
-     "source": "shots/obstruction.png",
+     "file": "/assets/shots/obstruction/obstruction.png",
+     "source": "assets/shots/obstruction/obstruction.png",
      "alt": "Obstruction Game screenshot 1",
      "xray": false
     },
     {
-     "file": "shots/clips/obstruction.gif",
-     "source": "shots/clips/obstruction.gif",
+     "file": "/assets/shots/obstruction/obstruction.gif",
+     "source": "assets/shots/obstruction/obstruction.gif",
      "alt": "Obstruction Game preview 2",
      "xray": false
     }
@@ -838,14 +854,14 @@
    ],
    "images": [
     {
-     "file": "shots/snake.png",
-     "source": "shots/snake.png",
+     "file": "/assets/shots/snake/snake.png",
+     "source": "assets/shots/snake/snake.png",
      "alt": "Snake Game screenshot 1",
      "xray": false
     },
     {
-     "file": "shots/clips/snake.gif",
-     "source": "shots/clips/snake.gif",
+     "file": "/assets/shots/snake/snake.gif",
+     "source": "assets/shots/snake/snake.gif",
      "alt": "Snake Game preview 2",
      "xray": false
     }
@@ -916,14 +932,14 @@
    ],
    "images": [
     {
-     "file": "shots/lee.png",
-     "source": "shots/lee.png",
+     "file": "/assets/shots/lee/lee.png",
+     "source": "assets/shots/lee/lee.png",
      "alt": "Lee's Algorithm screenshot 1",
      "xray": false
     },
     {
-     "file": "shots/clips/lee.gif",
-     "source": "shots/clips/lee.gif",
+     "file": "/assets/shots/lee/lee.gif",
+     "source": "assets/shots/lee/lee.gif",
      "alt": "Lee's Algorithm preview 2",
      "xray": false
     }
@@ -1042,19 +1058,30 @@
   "file": "assets/cv.pdf",
   "title": "Curriculum Vitae"
  },
- "talks": [],
  "links": [
   {
    "label": "Email",
-   "url": "mailto:paulfulop52@gmail.com"
+   "url": "mailto:paulfulop52@gmail.com",
+   "icon": {
+    "slug": "mail",
+    "path": "M2 4h20v16H2z M22 7l-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"
+   }
   },
   {
    "label": "GitHub",
-   "url": "https://github.com/paulfulop05"
+   "url": "https://github.com/paulfulop05",
+   "icon": {
+    "slug": "github",
+    "path": "M12 .297a12 12 0 0 0-3.797 23.4c.6.112.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.043-1.61-4.043-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.73.083-.73 1.205.085 1.84 1.237 1.84 1.237 1.07 1.835 2.807 1.305 3.492.998.108-.776.418-1.305.762-1.605-2.665-.3-5.466-1.333-5.466-5.931 0-1.31.468-2.381 1.236-3.221-.124-.303-.536-1.524.117-3.176 0 0 1.008-.322 3.301 1.23a11.5 11.5 0 0 1 6.006 0c2.292-1.552 3.297-1.23 3.297-1.23.655 1.653.243 2.874.12 3.176.77.84 1.235 1.911 1.235 3.221 0 4.61-2.807 5.628-5.479 5.921.43.372.814 1.102.814 2.222v3.293c0 .319.216.694.825.576A12.001 12.001 0 0 0 12 .297Z"
+   }
   },
   {
    "label": "LinkedIn",
-   "url": "https://www.linkedin.com/in/paul-f%C3%BCl%C3%B6p/"
+   "url": "https://www.linkedin.com/in/paul-f%C3%BCl%C3%B6p/",
+   "icon": {
+    "slug": "linkedin",
+    "path": "M20.447 20.452h-3.554v-5.569c0-1.328-.024-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.35V9h3.414v1.561h.049c.476-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286ZM5.337 7.433a2.062 2.062 0 1 1 0-4.124 2.062 2.062 0 0 1 0 4.124Zm1.782 13.019H3.555V9h3.564v11.452ZM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003Z"
+   }
   }
  ],
  "more": [

@@ -4,7 +4,7 @@
     "barTitle": "PAUL FÜLÖP",
     "terminalUser": "paul",
     "domain": "paulfulop05.github.io",
-    "tagline": "cs student. i like coding.",
+    "tagline": "cs student. i like coding :))",
     "github": "paulfulop05",
     "storagePrefix": "paulfulop"
   },
@@ -15,15 +15,27 @@
   "links": [
     {
       "label": "Email",
-      "url": "mailto:paulfulop52@gmail.com"
+      "url": "mailto:paulfulop52@gmail.com",
+      "icon": {
+        "slug": "mail",
+        "path": "M2 4h20v16H2z M22 7l-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"
+      }
     },
     {
       "label": "GitHub",
-      "url": "https://github.com/paulfulop05"
+      "url": "https://github.com/paulfulop05",
+      "icon": {
+        "slug": "github",
+        "path": "M12 .297a12 12 0 0 0-3.797 23.4c.6.112.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.043-1.61-4.043-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.73.083-.73 1.205.085 1.84 1.237 1.84 1.237 1.07 1.835 2.807 1.305 3.492.998.108-.776.418-1.305.762-1.605-2.665-.3-5.466-1.333-5.466-5.931 0-1.31.468-2.381 1.236-3.221-.124-.303-.536-1.524.117-3.176 0 0 1.008-.322 3.301 1.23a11.5 11.5 0 0 1 6.006 0c2.292-1.552 3.297-1.23 3.297-1.23.655 1.653.243 2.874.12 3.176.77.84 1.235 1.911 1.235 3.221 0 4.61-2.807 5.628-5.479 5.921.43.372.814 1.102.814 2.222v3.293c0 .319.216.694.825.576A12.001 12.001 0 0 0 12 .297Z"
+      }
     },
     {
       "label": "LinkedIn",
-      "url": "https://www.linkedin.com/in/paul-f%C3%BCl%C3%B6p/"
+      "url": "https://www.linkedin.com/in/paul-f%C3%BCl%C3%B6p/",
+      "icon": {
+        "slug": "linkedin",
+        "path": "M20.447 20.452h-3.554v-5.569c0-1.328-.024-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.35V9h3.414v1.561h.049c.476-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286ZM5.337 7.433a2.062 2.062 0 1 1 0-4.124 2.062 2.062 0 0 1 0 4.124Zm1.782 13.019H3.555V9h3.564v11.452ZM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003Z"
+      }
     }
   ],
   "work": [
@@ -82,9 +94,27 @@
       "desc": "A healthcare coordination platform that helps elderly people and residential care hospitals communicate more easily. Doctors and administrators can schedule appointments, manage patient records, and monitor health progress in one place.",
       "long": "elderyCare is a web application for geriatric doctors and residential care teams. Role-based authentication, appointment scheduling, patient records, and health-metric history live in one dashboard. There is no public signup; the platform is meant for managed care teams. Built with Next.js, React, TypeScript, Tailwind CSS, Prisma, and PostgreSQL.",
       "githubRepo": "paulfulop05/elderycare",
-      "code": [{ "file": "assets/code_blocks/elderycare.txt", "path": "lib/services/client/appointmentService.ts", "lang": "typescript", "firstLine": 1 }],
-      "shots": ["shots/elderycare.png", "shots/clips/elderycare.gif"],
-      "stack": ["Next.js", "React", "TypeScript", "Prisma", "PostgreSQL", "Tailwind CSS"],
+      "code": [
+        {
+          "file": "assets/code_blocks/elderycare.txt",
+          "path": "lib/services/client/appointmentService.ts",
+          "lang": "typescript",
+          "firstLine": 1
+        }
+      ],
+      "shots": [
+        "assets/shots/elderycare/elderycare.png",
+        "assets/shots/elderycare/elderycare.jpg",
+        "assets/shots/elderycare/elderycare.gif"
+      ],
+      "stack": [
+        "Next.js",
+        "React",
+        "TypeScript",
+        "Prisma",
+        "PostgreSQL",
+        "Tailwind CSS"
+      ],
       "url": "https://elderycare.vercel.app/"
     },
     {
@@ -92,8 +122,18 @@
       "desc": "Award-winning hackathon project. A mobile app that uses AI to help you make sustainable fashion choices. Assess clothing quality, donate responsibly, and earn discounts from eco-friendly brands.",
       "long": "Eco Rewards is a React Native app from the Hermes Hackathon 2025 (4th place, Future in Motion). It assesses clothing quality from photos, suggests responsible donation, and tracks rewards from eco-friendly brands. Built with React Native, Express, Node.js, Firebase, and TypeScript.",
       "githubRepo": "Alex-Clau/hackathon-hermes",
-      "code": [{ "file": "assets/code_blocks/eco-rewards.txt", "path": "src/services/assessment.ts", "lang": "typescript", "firstLine": 1 }],
-      "shots": ["shots/eco-rewards.jpg", "shots/clips/eco-rewards.gif"],
+      "code": [
+        {
+          "file": "assets/code_blocks/eco-rewards.txt",
+          "path": "src/services/assessment.ts",
+          "lang": "typescript",
+          "firstLine": 1
+        }
+      ],
+      "shots": [
+        "assets/shots/eco-rewards/eco-rewards.jpg",
+        "assets/shots/eco-rewards/eco-rewards.gif"
+      ],
       "stack": ["React Native", "Express", "Node.js", "Firebase", "TypeScript"],
       "url": null
     },
@@ -102,8 +142,19 @@
       "desc": "A multi-threaded toy programming language interpreter with a JavaFX GUI, built as part of the Advanced Programming Methods course at UBB. Supports a custom imperative language with types, expressions, concurrency primitives, file I/O, and garbage collection.",
       "long": "A Java interpreter for a custom imperative language, structured with MVC. The language has int, bool, string, and Ref types, loops, heap operations, file I/O, and concurrency (fork, locks, semaphores, barriers, latches). A static type checker runs first, then mark-and-sweep garbage collection after every step. The JavaFX GUI shows the execution stack, symbol table, heap, file table, and synchronization tables, with one-step and run-all modes.",
       "githubRepo": "paulfulop05/Toy_Language_Interpreter",
-      "code": [{ "file": "assets/code_blocks/toy-language-interpreter.txt", "path": "src/controller/ProgramService.java", "lang": "java", "firstLine": 1 }],
-      "shots": ["shots/tli.png", "shots/clips/tli.gif"],
+      "code": [
+        {
+          "file": "assets/code_blocks/toy-language-interpreter.txt",
+          "path": "src/controller/ProgramService.java",
+          "lang": "java",
+          "firstLine": 1
+        }
+      ],
+      "shots": [
+        "assets/shots/tli/tli.png",
+        "assets/shots/tli/tli.jpg",
+        "assets/shots/tli/tli.gif"
+      ],
       "stack": ["Java", "JavaFX", "MVC"],
       "url": null
     },
@@ -112,8 +163,19 @@
       "desc": "A simple chess game with an appealing GUI and sound effects, made with C# and the .NET framework.",
       "long": "A chess game with a graphical board and sound effects, inspired by Lichess. Piece movement is modeled with object-oriented types on top of Windows Forms and the .NET framework, including move validation and check detection.",
       "githubRepo": "paulfulop05/Chess-Game",
-      "code": [{ "file": "assets/code_blocks/chess-game.txt", "path": "src/Pieces/Pawn.cs", "lang": "csharp", "firstLine": 1 }],
-      "shots": ["shots/chess.png", "shots/clips/chess.gif"],
+      "code": [
+        {
+          "file": "assets/code_blocks/chess-game.txt",
+          "path": "src/Pieces/Pawn.cs",
+          "lang": "csharp",
+          "firstLine": 1
+        }
+      ],
+      "shots": [
+        "assets/shots/chess/chess.png",
+        "assets/shots/chess/chess.jpg",
+        "assets/shots/chess/chess.gif"
+      ],
       "stack": ["C#", ".NET"],
       "url": null
     },
@@ -122,9 +184,16 @@
       "desc": "A minimal shell written in C for Windows. Runs external programs and supports a small set of built-in commands like cd, help, and exit.",
       "long": "An interactive Windows shell in C. It reads a line, tokenizes it, runs built-in commands (cd, help, exit) directly, and launches everything else with the Win32 CreateProcess API, then waits for the child process to finish.",
       "githubRepo": "paulfulop05/psh",
-      "code": [{ "file": "assets/code_blocks/psh.txt", "path": "main.c", "lang": "c", "firstLine": 1 }],
+      "code": [
+        {
+          "file": "assets/code_blocks/psh.txt",
+          "path": "main.c",
+          "lang": "c",
+          "firstLine": 1
+        }
+      ],
       "more": true,
-      "shots": ["shots/psh.png", "shots/clips/psh.gif"],
+      "shots": ["assets/shots/psh/psh.gif"],
       "stack": ["C"],
       "url": null
     },
@@ -133,9 +202,19 @@
       "desc": "A board-game implementation of Obstruction in Python, with a pygame UI and a terminal mode.",
       "long": "Obstruction with both a pygame interface and a terminal fallback. You can play against an AI that blocks moves, with move highlighting and shared game rules behind both interfaces.",
       "githubRepo": "paulfulop05/Obstruction-Game",
-      "code": [{ "file": "assets/code_blocks/obstruction-game.txt", "path": "src/domain/board.py", "lang": "python", "firstLine": 1 }],
+      "code": [
+        {
+          "file": "assets/code_blocks/obstruction-game.txt",
+          "path": "src/domain/board.py",
+          "lang": "python",
+          "firstLine": 1
+        }
+      ],
       "more": true,
-      "shots": ["shots/obstruction.png", "shots/clips/obstruction.gif"],
+      "shots": [
+        "assets/shots/obstruction/obstruction.png",
+        "assets/shots/obstruction/obstruction.gif"
+      ],
       "stack": ["Python", "pygame"],
       "url": null
     },
@@ -144,9 +223,16 @@
       "desc": "Simple snake game with a GUI, made in Qt Creator using C++.",
       "long": "A classic snake game rendered with Qt. Movement, scoring, and collision run on a Qt timer, with keyboard controls and a small graphical board.",
       "githubRepo": "paulfulop05/QT-Snake-Game",
-      "code": [{ "file": "assets/code_blocks/snake-game.txt", "path": "src/game.cpp", "lang": "cpp", "firstLine": 1 }],
+      "code": [
+        {
+          "file": "assets/code_blocks/snake-game.txt",
+          "path": "src/game.cpp",
+          "lang": "cpp",
+          "firstLine": 1
+        }
+      ],
       "more": true,
-      "shots": ["shots/snake.png", "shots/clips/snake.gif"],
+      "shots": ["assets/shots/snake/snake.png", "assets/shots/snake/snake.gif"],
       "stack": ["C++", "Qt"],
       "url": null
     },
@@ -155,14 +241,20 @@
       "desc": "An illustration of how Lee's pathfinding algorithm works, written in C#.",
       "long": "A Windows Forms visualization of Lee's algorithm. Place obstacles on a grid and watch the breadth-first wave expand, then the shortest path get traced back.",
       "githubRepo": "paulfulop05/Lee-s-algorithm-illustration",
-      "code": [{ "file": "assets/code_blocks/lee-s-algorithm.txt", "path": "src/LeeAlgorithm.cs", "lang": "csharp", "firstLine": 1 }],
+      "code": [
+        {
+          "file": "assets/code_blocks/lee-s-algorithm.txt",
+          "path": "src/LeeAlgorithm.cs",
+          "lang": "csharp",
+          "firstLine": 1
+        }
+      ],
       "more": true,
-      "shots": ["shots/lee.png", "shots/clips/lee.gif"],
+      "shots": ["assets/shots/lee/lee.png", "assets/shots/lee/lee.gif"],
       "stack": ["C#", ".NET"],
       "url": null
     }
   ],
-  "talks": [],
   "wallRepos": [],
   "siteStack": [
     {

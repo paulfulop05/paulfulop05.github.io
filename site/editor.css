@@ -123,6 +123,17 @@ body {
   letter-spacing: 0;
 }
 
+.switch a.has-label {
+  width: auto;
+  padding: 0 2px;
+}
+
+.switch-label {
+  color: var(--dim);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
 .switch svg {
   display: block;
   width: 14px;
@@ -255,26 +266,26 @@ body {
 
 .tree-folder-icon {
   background-color: var(--fn);
-  -webkit-mask: url("assets/icons/folder.svg") center / 12px 12px no-repeat;
-  mask: url("assets/icons/folder.svg") center / 12px 12px no-repeat;
+  -webkit-mask: url("../assets/icons/folder.svg") center / 12px 12px no-repeat;
+  mask: url("../assets/icons/folder.svg") center / 12px 12px no-repeat;
 }
 
 .tree-file-icon {
   background-color: var(--ty);
-  -webkit-mask: url("assets/icons/file.svg") center / 12px 12px no-repeat;
-  mask: url("assets/icons/file.svg") center / 12px 12px no-repeat;
+  -webkit-mask: url("../assets/icons/file.svg") center / 12px 12px no-repeat;
+  mask: url("../assets/icons/file.svg") center / 12px 12px no-repeat;
 }
 
 .tree-name {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.tree-file[aria-current="page"] {
-  background: color-mix(in srgb, var(--line) 75%, transparent);
+.tree-file[aria-current="page"] .tree-name {
   color: var(--ink);
 }
 
@@ -284,8 +295,12 @@ body {
 }
 
 .tree-row:focus-visible {
+  outline: none;
+}
+
+.tree-row:focus-visible .tree-name {
   outline: 1px solid var(--accent);
-  outline-offset: -1px;
+  outline-offset: 2px;
 }
 
 .pane {
@@ -1276,6 +1291,10 @@ a.md-link:hover {
   padding-bottom: 0;
 }
 
+.buffer[data-kind="about"] .t-side-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 22%);
+}
+
 .buffer[data-kind="about"] .wave {
   margin-left: calc(2 * var(--cell-w));
   margin-bottom: 0;
@@ -2179,7 +2198,8 @@ a.md-link.t-org:hover {
     margin-top: 0;
   }
 
-  .t-side-layout {
+  .t-side-layout,
+  .buffer[data-kind="about"] .t-side-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 

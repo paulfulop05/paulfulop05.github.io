@@ -480,7 +480,7 @@ function aboutSpec() {
         out: about.bio.flatMap((line) => paragraphs(line).map((part) => ({ segments: [part], className: "t-prose" }))),
         side(host) {
           const image = make("img", "t-ascii-art");
-          image.src = "assets/profile.png";
+          image.src = "../assets/profile.png";
           image.alt = "ASCII-style portrait";
           image.loading = "lazy";
           image.decoding = "async";
@@ -630,40 +630,6 @@ function cvSpec() {
   };
 }
 
-function talksSpec() {
-  const list = content.talks || [];
-  const out = list.flatMap((talk) => [
-    { segments: [[talk.when.padEnd(10), "t-dim"], talk.url ? [talk.name, "", talk.url] : [talk.name, "t-key"], ["  · " + talk.place, "t-dim"]] },
-    { segments: [[" ".repeat(10)], [talk.desc || ""]], className: "t-hang" },
-  ]);
-  return {
-    cwd: "~/site/talks",
-    branch: null,
-    blocks: [
-      { cmd: "fetch talks/", out: [fact("talks", list.length), { segments: [[pad("places"), "t-key"], [[...new Set(list.map((talk) => talk.place.split(", ").pop()))].join(", ")]] }] },
-      { cmd: "git log --format='%ad  %s' talks/", out },
-      {
-        cmd: "ls photos/",
-        mount(host) {
-          const cards = list.map((talk) => ({ repo: talk.name, slug: talk.name, name: talk.name, description: talk.place, included: false, palette: [], note: talk.when }));
-          const archive = createArchive(host, cards, {
-            stats: {},
-            thumbs: Object.fromEntries(list.map((talk) => [talk.name, talk.photo])),
-            current: "",
-            viewport: buffer,
-            lightbox,
-            onPick(card) {
-              const talk = list.find((item) => item.name === card.slug);
-              if (talk?.url) window.open(talk.url, "_blank", "noopener");
-            },
-          });
-          return archive.destroy;
-        },
-      },
-    ],
-  };
-}
-
 function moreSpec() {
   return directorySpec(
     "~/site/projects/more",
@@ -726,7 +692,6 @@ function textOf(entry) {
   if (entry.kind === "work") return (content.work || []).map((item) => `${item.title} ${item.org || ""} ${item.desc || ""}`).join(" ");
   if (entry.kind === "achievements") return (content.achievements || []).map((item) => `${item.date} ${item.title} ${item.description}`).join(" ");
   if (entry.kind === "cv") return "curriculum vitae CV resume PDF download";
-  if (entry.kind === "talks") return (content.talks || []).map((item) => `${item.name} ${item.place} ${item.desc || ""}`).join(" ");
   if (entry.kind === "more") return childrenOf("more").map((child) => `${child.data.repo} ${child.data.description || ""}`).join(" ");
   if (entry.kind === "help") return "Open pages with :<project_name> or :<file_name> without the extension. Navigate with j/k, arrows, h/l, Enter, and Tab.";
   if (entry.kind === "project") return [entry.data.repo, entry.data.description, entry.data.language, entry.data.lines.join(" ")].join(" ");
@@ -751,7 +716,6 @@ function barView(entry) {
   }
   if (entry.kind === "achievements") return [["ACHIEVEMENTS", String((content.achievements || []).length)]];
   if (entry.kind === "cv") return [["DOCUMENT", "PDF"], ["DOWNLOAD", "AVAILABLE"]];
-  if (entry.kind === "talks") return [["TALKS", String((content.talks || []).length)], ["COUNTRIES", "4"], ["SINCE", "2022"]];
   if (entry.kind === "help") return [["COMMAND", ":help"], ["NAV", "j/k · arrows"]];
   if (entry.kind === "stack") {
     const groups = stackGroups();
@@ -865,10 +829,6 @@ function open(entry) {
   } else if (entry.kind === "cv") {
     winbar.textContent = "fish — ~/site/cv.pdf";
     terminal.show(cvSpec());
-    cleanup = () => terminal.destroy();
-  } else if (entry.kind === "talks") {
-    winbar.textContent = `fish — ~/site/talks · ${(content.talks || []).length} talks`;
-    terminal.show(talksSpec());
     cleanup = () => terminal.destroy();
   } else if (entry.kind === "more") {
     winbar.textContent = `fish — ~/site/projects/more · ${childrenOf("more").length} projects`;
@@ -1078,7 +1038,7 @@ document.addEventListener("keydown", (event) => {
   } else if (event.key === "Enter") {
     event.preventDefault();
     if (!tree.activate()) return;
-    if (openEntry?.kind === "more" || openEntry?.kind === "talks") (buffer.querySelector(".arc-card") || buffer).focus({ preventScroll: true });
+    if (openEntry?.kind === "more") (buffer.querySelector(".arc-card") || buffer).focus({ preventScroll: true });
     else buffer.focus({ preventScroll: true });
     closeDrawer();
   } else if (event.key === "Escape") closeDrawer();

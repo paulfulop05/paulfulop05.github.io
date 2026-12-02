@@ -55,12 +55,34 @@
       "url": "https://www.cnlr.ro/"
     }
   ],
+  "achievements": [
+    {
+      "date": "2025",
+      "title": "Hackathon Finalist",
+      "description": "Got 4th place at Hermes Hackathon 2025: Future in Motion"
+    },
+    {
+      "date": "2024-2025",
+      "title": "Academic Achievement",
+      "description": "Maintained GPA of 8.01 / 10 over the first two semesters"
+    },
+    {
+      "date": "2023, 2024",
+      "title": "C# Programming Competition Participant",
+      "description": "Competed in regional coding competitions organized by the \"Nouă ne pasă\" program."
+    }
+  ],
+  "cv": {
+    "file": "assets/cv.pdf",
+    "title": "Curriculum Vitae"
+  },
   "projects": [
     {
       "name": "elderyCare",
       "desc": "A healthcare coordination platform that helps elderly people and residential care hospitals communicate more easily. Doctors and administrators can schedule appointments, manage patient records, and monitor health progress in one place.",
       "long": "elderyCare is a web application for geriatric doctors and residential care teams. Role-based authentication, appointment scheduling, patient records, and health-metric history live in one dashboard. There is no public signup; the platform is meant for managed care teams. Built with Next.js, React, TypeScript, Tailwind CSS, Prisma, and PostgreSQL.",
       "githubRepo": "paulfulop05/elderycare",
+      "code": [{ "file": "assets/code_blocks/elderycare.txt", "path": "lib/services/client/appointmentService.ts", "lang": "typescript", "firstLine": 1 }],
       "shots": ["shots/elderycare.png", "shots/clips/elderycare.gif"],
       "stack": ["Next.js", "React", "TypeScript", "Prisma", "PostgreSQL", "Tailwind CSS"],
       "url": "https://elderycare.vercel.app/"
@@ -70,6 +92,7 @@
       "desc": "Award-winning hackathon project. A mobile app that uses AI to help you make sustainable fashion choices. Assess clothing quality, donate responsibly, and earn discounts from eco-friendly brands.",
       "long": "Eco Rewards is a React Native app from the Hermes Hackathon 2025 (4th place, Future in Motion). It assesses clothing quality from photos, suggests responsible donation, and tracks rewards from eco-friendly brands. Built with React Native, Express, Node.js, Firebase, and TypeScript.",
       "githubRepo": "Alex-Clau/hackathon-hermes",
+      "code": [{ "file": "assets/code_blocks/eco-rewards.txt", "path": "src/services/assessment.ts", "lang": "typescript", "firstLine": 1 }],
       "shots": ["shots/eco-rewards.jpg", "shots/clips/eco-rewards.gif"],
       "stack": ["React Native", "Express", "Node.js", "Firebase", "TypeScript"],
       "url": null
@@ -79,6 +102,7 @@
       "desc": "A multi-threaded toy programming language interpreter with a JavaFX GUI, built as part of the Advanced Programming Methods course at UBB. Supports a custom imperative language with types, expressions, concurrency primitives, file I/O, and garbage collection.",
       "long": "A Java interpreter for a custom imperative language, structured with MVC. The language has int, bool, string, and Ref types, loops, heap operations, file I/O, and concurrency (fork, locks, semaphores, barriers, latches). A static type checker runs first, then mark-and-sweep garbage collection after every step. The JavaFX GUI shows the execution stack, symbol table, heap, file table, and synchronization tables, with one-step and run-all modes.",
       "githubRepo": "paulfulop05/Toy_Language_Interpreter",
+      "code": [{ "file": "assets/code_blocks/toy-language-interpreter.txt", "path": "src/controller/ProgramService.java", "lang": "java", "firstLine": 1 }],
       "shots": ["shots/tli.png", "shots/clips/tli.gif"],
       "stack": ["Java", "JavaFX", "MVC"],
       "url": null
@@ -88,6 +112,7 @@
       "desc": "A simple chess game with an appealing GUI and sound effects, made with C# and the .NET framework.",
       "long": "A chess game with a graphical board and sound effects, inspired by Lichess. Piece movement is modeled with object-oriented types on top of Windows Forms and the .NET framework, including move validation and check detection.",
       "githubRepo": "paulfulop05/Chess-Game",
+      "code": [{ "file": "assets/code_blocks/chess-game.txt", "path": "src/Pieces/Pawn.cs", "lang": "csharp", "firstLine": 1 }],
       "shots": ["shots/chess.png", "shots/clips/chess.gif"],
       "stack": ["C#", ".NET"],
       "url": null
@@ -97,6 +122,7 @@
       "desc": "A minimal shell written in C for Windows. Runs external programs and supports a small set of built-in commands like cd, help, and exit.",
       "long": "An interactive Windows shell in C. It reads a line, tokenizes it, runs built-in commands (cd, help, exit) directly, and launches everything else with the Win32 CreateProcess API, then waits for the child process to finish.",
       "githubRepo": "paulfulop05/psh",
+      "code": [{ "file": "assets/code_blocks/psh.txt", "path": "main.c", "lang": "c", "firstLine": 1 }],
       "more": true,
       "shots": ["shots/psh.png", "shots/clips/psh.gif"],
       "stack": ["C"],
@@ -107,6 +133,7 @@
       "desc": "A board-game implementation of Obstruction in Python, with a pygame UI and a terminal mode.",
       "long": "Obstruction with both a pygame interface and a terminal fallback. You can play against an AI that blocks moves, with move highlighting and shared game rules behind both interfaces.",
       "githubRepo": "paulfulop05/Obstruction-Game",
+      "code": [{ "file": "assets/code_blocks/obstruction-game.txt", "path": "src/domain/board.py", "lang": "python", "firstLine": 1 }],
       "more": true,
       "shots": ["shots/obstruction.png", "shots/clips/obstruction.gif"],
       "stack": ["Python", "pygame"],
@@ -117,6 +144,7 @@
       "desc": "Simple snake game with a GUI, made in Qt Creator using C++.",
       "long": "A classic snake game rendered with Qt. Movement, scoring, and collision run on a Qt timer, with keyboard controls and a small graphical board.",
       "githubRepo": "paulfulop05/QT-Snake-Game",
+      "code": [{ "file": "assets/code_blocks/snake-game.txt", "path": "src/game.cpp", "lang": "cpp", "firstLine": 1 }],
       "more": true,
       "shots": ["shots/snake.png", "shots/clips/snake.gif"],
       "stack": ["C++", "Qt"],
@@ -127,6 +155,7 @@
       "desc": "An illustration of how Lee's pathfinding algorithm works, written in C#.",
       "long": "A Windows Forms visualization of Lee's algorithm. Place obstacles on a grid and watch the breadth-first wave expand, then the shortest path get traced back.",
       "githubRepo": "paulfulop05/Lee-s-algorithm-illustration",
+      "code": [{ "file": "assets/code_blocks/lee-s-algorithm.txt", "path": "src/LeeAlgorithm.cs", "lang": "csharp", "firstLine": 1 }],
       "more": true,
       "shots": ["shots/lee.png", "shots/clips/lee.gif"],
       "stack": ["C#", ".NET"],
@@ -143,6 +172,10 @@
     {
       "name": "Canvas 2D",
       "via": "intro + contribution ink"
+    },
+    {
+      "name": "GitHub Pages",
+      "via": "hosting"
     }
   ]
 }

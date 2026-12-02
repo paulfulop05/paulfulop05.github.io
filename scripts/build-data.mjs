@@ -26,6 +26,61 @@ const write = (file, value) => {
   console.log("wrote", file);
 };
 const slug = (s) => s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9.]+/g, "-").replace(/^-|-$/g, "");
+const CODE_LANG = {
+  py: "python",
+  js: "js",
+  mjs: "js",
+  jsx: "js",
+  ts: "typescript",
+  tsx: "typescript",
+  java: "java",
+  cs: "csharp",
+  c: "c",
+  h: "c",
+  cpp: "cpp",
+  hpp: "cpp",
+  sh: "shell",
+  rb: "ruby",
+  lua: "lua",
+};
+function projectCode(project) {
+  const repo = project.githubRepo?.split("/").filter(Boolean).at(-1) || project.name;
+  const files = [];
+  for (const entry of project.code || []) {
+    if (!entry.file) throw new Error(`${project.name}: code entry is missing its file`);
+    const file = path.join(ROOT, entry.file);
+    let source;
+    try {
+      source = fs.readFileSync(file, "utf8");
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+      console.warn(`Warning: ${project.name}: code file not found: ${entry.file}`);
+      continue;
+    }
+    const lines = source
+      .replace(/^\uFEFF/, "")
+      .replace(/\r\n/g, "\n")
+      .replace(/\t/g, "  ")
+      .split("\n")
+      .map((line) => line.replace(/\s+$/, ""));
+    while (lines.at(-1) === "") lines.pop();
+    if (!lines.length) {
+      console.warn(`Warning: ${project.name}: code file is empty: ${entry.file}`);
+      continue;
+    }
+    if (lines.length > 300) console.warn(`Warning: ${project.name}: code file has ${lines.length} lines (over 300): ${entry.file}`);
+    const filePath = entry.path || path.basename(entry.file);
+    const extension = path.extname(filePath).slice(1).toLowerCase();
+    files.push({
+      repo,
+      path: filePath,
+      lang: entry.lang || CODE_LANG[extension] || "text",
+      firstLine: entry.firstLine ?? 1,
+      lines,
+    });
+  }
+  return files;
+}
 const wrap = (text, width = 76) => {
   const out = [];
   let line = "";
@@ -177,6 +232,7 @@ const MORE = [];
 const projects = CONFIG.projects.map((p) => {
   const id = slug(p.name);
   if (p.more) MORE.push(id);
+  const code = projectCode(p);
   const full = p.githubRepo || null;
   const facts = repoFacts(full);
   const images = (p.shots || []).map((s, i) => ({
@@ -216,6 +272,7 @@ const projects = CONFIG.projects.map((p) => {
     counts: {},
     github: full ? `https://github.com/${full}` : null,
     stack: p.stack || [],
+    ...(code.length ? { code } : {}),
     images,
     lines,
   };
@@ -325,10 +382,17 @@ if (FETCH_GH) {
     write("wall.txt", files.flatMap((f) => f.lines).filter(Boolean).join("\n"));
   }
 } else {
-  // Offline mode: update wall.json themes + keep existing/sample code wall
+  // Offline mode: sync configured site-stack data and wall themes + preserve existing/sample code wall
   const wall = readJson("wall.json");
   wall.themes = palettes.map((t) => ({ name: slug(t.name), light: t.light, source: "built-in palette", accent: t.accent, bg: t.bg, fg: t.fg, selection: t.accent, selectionText: t.bg, kinds: t.kinds, cursorline: t.cursorline }));
   write("wall.json", wall);
+  const stackSnapshot = readJson("site/stack.json");
+  const cachedIcons = new Map((stackSnapshot.site || []).map((item) => [item.name, item.icon]));
+  stackSnapshot.site = (CONFIG.siteStack || []).map((item) => ({
+    ...item,
+    icon: item.icon ?? cachedIcons.get(item.name) ?? null,
+  }));
+  write("site/stack.json", stackSnapshot);
 }
 
 // ---------- 6. content.json & themes.json ----------
@@ -351,6 +415,8 @@ write("site/content.json", {
   themeStats: {},
   themeThumbs,
   work: (CONFIG.work || []).map((item) => ({ ...item, icon: item.icon || null })),
+  achievements: CONFIG.achievements || [],
+  cv: CONFIG.cv || null,
   talks: CONFIG.talks || [],
   links: CONFIG.links || [],
   more: MORE,

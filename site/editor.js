@@ -38,12 +38,11 @@ const load = (url) =>
     if (!response.ok) throw new Error(`${url}: ${response.status}`);
     return response.json();
   });
-const [content, snapshot, stack, months, projectWalls, wallData] = await Promise.all([
+const [content, snapshot, stack, months, wallData] = await Promise.all([
   load("content.json"),
   load("/github-snapshot.json"),
   load("stack.json").catch(() => null),
   load("months.json").catch(() => null),
-  load("project-walls.json"),
   load("../wall.json"),
 ]);
 await document.fonts.load('10px "Plex Mono"');
@@ -189,6 +188,8 @@ const entries = [
   { id: "help", label: "help", kind: "help" },
   ...projectEntries.filter((entry) => !entry.parent),
   { id: "work", label: "work/", kind: "work", tile: "work" },
+  { id: "achievements", label: "achievements", kind: "achievements" },
+  { id: "cv", label: "cv.pdf", kind: "cv" },
   ...(childrenOf("more").length ? [{ id: "more", label: "more/", kind: "more" }] : []),
   ...(stack ? [{ id: "stack", label: "stack/", kind: "stack", tile: "stack" }] : []),
   ...children,
@@ -207,6 +208,8 @@ const treeNodes = [
     ],
   },
   { label: "work.md", entry: entryOf("work") },
+  { label: "achievements.md", entry: entryOf("achievements") },
+  { label: "cv.pdf", entry: entryOf("cv") },
   ...(stack ? [{ label: "stack.md", entry: entryOf("stack") }] : []),
 ];
 
@@ -376,7 +379,7 @@ function linkLine(label, href) {
 
 function projectSpec(project, parent) {
   const known = (value) => value !== null && value !== undefined;
-  const wallFiles = projectWalls[project.repo] || [];
+  const wallFiles = project.code || [];
   const hasWall = wallFiles.length > 0;
   const hasShots = Boolean(project.images?.length);
   const mountWall = hasWall
@@ -394,7 +397,7 @@ function projectSpec(project, parent) {
         };
         placeWall();
         narrow.addEventListener("change", placeWall);
-        const files = wallFiles.map((file) => ({ ...file, repo: project.repo, url: "" }));
+        const files = wallFiles.map((file) => ({ ...file, url: "" }));
         const codeWall = createCodeWall(wallHost, {
           compact: true,
           edgeToEdge: true,
@@ -581,6 +584,52 @@ function workSpec() {
   };
 }
 
+function achievementsSpec() {
+  const achievements = content.achievements || [];
+  return {
+    cwd: "~/site/achievements",
+    branch: null,
+    blocks: [
+      { cmd: "cat achievements.json", out: [fact("entries", achievements.length)] },
+      {
+        cmd: "git log --format='%ad  %s' achievements/",
+        rows: achievements.map((item) => ({
+          out: [
+            { segments: [[item.date || "", "t-when"]] },
+            { segments: [[item.title || "", "t-role"]] },
+            ...paragraphs(item.description).map((part) => ({ segments: [part], className: "t-prose" })),
+          ],
+          layoutClass: "t-work-row",
+        })),
+      },
+    ],
+  };
+}
+
+function cvSpec() {
+  const file = new URL(`../${content.cv.file}`, import.meta.url).href;
+  return {
+    cwd: "~/site/cv.pdf",
+    branch: null,
+    blocks: [
+      {
+        cmd: "open cv.pdf",
+        mount(host) {
+          host.classList.add("cv-preview");
+          const frame = make("iframe", "cv-preview-frame");
+          frame.src = file;
+          frame.title = content.cv.title || "Curriculum Vitae";
+          frame.loading = "lazy";
+          const download = make("a", "cv-preview-download", "Download CV (PDF)");
+          download.href = file;
+          download.download = "Paul-Fulop-CV.pdf";
+          host.append(frame, download);
+        },
+      },
+    ],
+  };
+}
+
 function talksSpec() {
   const list = content.talks || [];
   const out = list.flatMap((talk) => [
@@ -675,6 +724,8 @@ function textOf(entry) {
   if (entry.kind === "projects") return projectEntries.map((project) => project.label).join(" ");
   if (entry.kind === "featured") return projectEntries.filter((project) => !project.parent).map((project) => `${project.label} ${project.data.description || ""}`).join(" ");
   if (entry.kind === "work") return (content.work || []).map((item) => `${item.title} ${item.org || ""} ${item.desc || ""}`).join(" ");
+  if (entry.kind === "achievements") return (content.achievements || []).map((item) => `${item.date} ${item.title} ${item.description}`).join(" ");
+  if (entry.kind === "cv") return "curriculum vitae CV resume PDF download";
   if (entry.kind === "talks") return (content.talks || []).map((item) => `${item.name} ${item.place} ${item.desc || ""}`).join(" ");
   if (entry.kind === "more") return childrenOf("more").map((child) => `${child.data.repo} ${child.data.description || ""}`).join(" ");
   if (entry.kind === "help") return "Open pages with :<project_name> or :<file_name> without the extension. Navigate with j/k, arrows, h/l, Enter, and Tab.";
@@ -698,6 +749,8 @@ function barView(entry) {
     const years = roles.flatMap((item) => (item.when || "").match(/\d{4}/g) || []).map(Number);
     return [["ROLES", String(roles.length)], ["SINCE", years.length ? String(Math.min(...years)) : "—"], ["NOW", roles[0]?.org || "—"]];
   }
+  if (entry.kind === "achievements") return [["ACHIEVEMENTS", String((content.achievements || []).length)]];
+  if (entry.kind === "cv") return [["DOCUMENT", "PDF"], ["DOWNLOAD", "AVAILABLE"]];
   if (entry.kind === "talks") return [["TALKS", String((content.talks || []).length)], ["COUNTRIES", "4"], ["SINCE", "2022"]];
   if (entry.kind === "help") return [["COMMAND", ":help"], ["NAV", "j/k · arrows"]];
   if (entry.kind === "stack") {
@@ -804,6 +857,14 @@ function open(entry) {
     const orgs = (content.work || []).map((w) => w.org).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 4);
     winbar.textContent = orgs.length ? `fish — ~/site/work · ${orgs.join(" · ")}` : "fish — ~/site/work";
     terminal.show(workSpec());
+    cleanup = () => terminal.destroy();
+  } else if (entry.kind === "achievements") {
+    winbar.textContent = "fish — ~/site/achievements";
+    terminal.show(achievementsSpec());
+    cleanup = () => terminal.destroy();
+  } else if (entry.kind === "cv") {
+    winbar.textContent = "fish — ~/site/cv.pdf";
+    terminal.show(cvSpec());
     cleanup = () => terminal.destroy();
   } else if (entry.kind === "talks") {
     winbar.textContent = `fish — ~/site/talks · ${(content.talks || []).length} talks`;

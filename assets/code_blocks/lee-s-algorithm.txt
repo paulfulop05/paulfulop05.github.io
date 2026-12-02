@@ -1,0 +1,18 @@
+public IReadOnlyList<Cell> FindPath(Cell start, Cell goal)
+{
+    var queue = new Queue<Cell>();
+    var previous = new Dictionary<Cell, Cell>();
+    queue.Enqueue(start);
+
+    while (queue.TryDequeue(out var current))
+    {
+        if (current == goal) return Reconstruct(previous, start, goal);
+        foreach (var next in Neighbors(current).Where(IsOpen))
+        {
+            if (previous.ContainsKey(next)) continue;
+            previous[next] = current;
+            queue.Enqueue(next);
+        }
+    }
+    return Array.Empty<Cell>();
+}

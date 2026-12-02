@@ -1,0 +1,79 @@
+import type { Appointment } from "@/lib/domain";
+
+type AppointmentsListener = () => void;
+
+const appointmentListeners = new Set<AppointmentsListener>();
+let cachedAppointments: Appointment[] = [];
+let cachedAvailableSlots: string[] = [];
+let hasLoaded = false;
+
+const notifyAppointmentsChanged = (): void => {
+  appointmentListeners.forEach((listener) => {
+    listener();
+  });
+};
+
+const parseResponse = async <T>(response: Response): Promise<T> => {
+  if (!response.ok) {
+    let message = "Request failed";
+    try {
+      const body = (await response.json()) as { error?: string };
+      if (body.error) {
+        message = body.error;
+      }
+    } catch {
+      // ignore response parse errors
+    }
+
+    throw new Error(message);
+  }
+
+  return (await response.json()) as T;
+};
+
+const refreshFromApi = async (): Promise<void> => {
+  const data = await parseResponse<{
+    appointments: Appointment[];
+    availableSlots: string[];
+  }>(await fetch("/api/appointments", { cache: "no-store" }));
+
+  cachedAppointments = data.appointments;
+  cachedAvailableSlots = data.availableSlots;
+  hasLoaded = true;
+  notifyAppointmentsChanged();
+};
+
+type NewAppointmentInput = {
+  doctorId?: string;
+  doctorName: string;
+  patientName: string;
+  patientPhone: string;
+  date: string;
+  time: string;
+  reason: string;
+};
+
+export const appointmentService = {
+  list: (): Appointment[] => {
+    if (!hasLoaded) {
+      void refreshFromApi();
+    }
+
+    return cachedAppointments;
+  },
+  listByDoctorName: (doctorName: string): Appointment[] =>
+    cachedAppointments.filter(
+      (appointment) => appointment.doctorName === doctorName,
+    ),
+  listByDoctorId: (doctorId: string): Appointment[] =>
+    cachedAppointments.filter(
+      (appointment) => appointment.doctorId === doctorId,
+    ),
+  cancel: async (id: string): Promise<void> => {
+    const response = await fetch(`/api/appointments/${id}`, {
+      method: "DELETE",
+    });
+
+    if (response.status === 404) {
+      return;
+    }

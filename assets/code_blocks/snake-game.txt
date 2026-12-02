@@ -1,0 +1,12 @@
+struct Point { int x; int y; };
+
+void Snake::advance() {
+  const Point next = step(head(), direction);
+  if (hitsWall(next) || contains(body, next)) {
+    reset();
+    return;
+  }
+  body.push_front(next);
+  if (next == food) spawnFood();
+  else body.pop_back();
+}

@@ -1,0 +1,14 @@
+export type Assessment = {
+  condition: "new" | "good" | "worn";
+  material: string;
+  confidence: number;
+};
+
+export async function assessClothing(photo: Blob) {
+  const image = await encodePhoto(photo);
+  return fetch("/api/assessment", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ image }),
+  });
+}

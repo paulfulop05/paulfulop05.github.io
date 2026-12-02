@@ -1,0 +1,79 @@
+#include <direct.h>
+#include <handleapi.h>
+#include <minwindef.h>
+#include <processthreadsapi.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <synchapi.h>
+#include <unistd.h>
+#include <windows.h>
+
+// MAIN FUNCTIONS
+void psh_run_loop(void);
+char *psh_read_line(void);
+char **psh_read_args(char *line);
+int psh_launch(char **args);
+int psh_execute(char **args);
+
+// OTHER FUNCTIONS
+int count_args(char **args);
+char *transform_command(char **args);
+int builtins_count();
+
+// BUILTINS
+// return the exit code
+// I need char **args for arguments
+// => builtin function signature: int funcName(char**) -> therefore I can use
+// function pointers
+int psh_cd(char **args);
+int psh_help(char **args);
+int psh_exit(char **args);
+
+// List of built-in commands followed by their corresponding functions
+char *builtin_str[] = {"cd", "help", "exit"};
+int (*builtin_func[])(char **) = {psh_cd, psh_help, psh_exit};
+
+int main() {
+  // run config files (if any)...
+
+  // run command loop...
+  psh_run_loop();
+
+  // perform any shutdown/cleanup...
+
+  return 0;
+}
+
+// IMPLEMENTATION FOR THE MAIN FUNCTIONS OF THE SHELL
+
+// basically the main function -> loop, parse, execute
+// runs as long as the builtin or the program to run returns an exit code
+// different from 0
+void psh_run_loop(void) {
+  char *line;  // the string interpretation of the program
+  char **args; // arguments of the program
+  int status;  // status = 0 => exit
+
+  // more convenient because it executes once before checking the status value
+  do {
+    printf("> ");
+    line = psh_read_line();
+    args = psh_read_args(line);
+    status = psh_execute(args);
+
+    free(line);
+    free(args);
+  } while (status);
+}
+
+#define PSH_LINE_BUFSIZE 4096
+// reads the content and returns it as a string
+char *psh_read_line(void) {
+  int bufsize = PSH_LINE_BUFSIZE;
+  char *line = malloc(sizeof(char) * bufsize);
+
+  if (!line) {
+    fprintf(stderr, "psh: some allocation error occured\n");
+    exit(EXIT_FAILURE);
+  }

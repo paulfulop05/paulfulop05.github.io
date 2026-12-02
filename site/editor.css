@@ -315,6 +315,26 @@ body {
   scrollbar-width: none;
 }
 
+.cv-preview {
+  max-width: 900px;
+  margin: calc(2 * var(--cell-h)) 0;
+}
+
+.cv-preview-frame {
+  display: block;
+  width: 100%;
+  height: min(74vh, 960px);
+  min-height: 560px;
+  border: 1px solid color-mix(in srgb, var(--dim) 38%, transparent);
+  background: var(--line);
+}
+
+.cv-preview-download {
+  display: inline-flex;
+  margin-top: calc(2 * var(--cell-h));
+  color: var(--accent);
+}
+
 .buffer[data-kind="project"].has-project-wall {
   padding-right: calc(var(--wall-w) + var(--eye-w) + 2 * var(--cell-w));
 }
@@ -2151,6 +2171,14 @@ a.md-link.t-org:hover {
 }
 
 @media (max-width: 700px) {
+  .cv-preview-frame {
+    display: none;
+  }
+
+  .cv-preview-download {
+    margin-top: 0;
+  }
+
   .t-side-layout {
     grid-template-columns: minmax(0, 1fr);
   }

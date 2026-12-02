@@ -83,6 +83,14 @@ node scripts/build-data.mjs --fetch-github
 
 Authentication is checked before any write. Fetching completes before staged files are committed to disk, so a failed fetch cannot leave a partial online update. The snapshot shape is intentionally limited to account/profile/repositoryCount/contributions/fetchedAt.
 
+## The PF graph and numeric twin
+
+The about page's PF graph is rendered by `site/blueprint.js` from the contribution total and daily calendar in `github-snapshot.json`. It is a visual contribution tree, not a calendar timeline: a fixed root starts near the lower graph area, then contribution points grow into branching ridge lines. The root therefore does not need to sit at the first calendar date; its position is the origin of the drawing.
+
+The graph header shows the owner and `scale 1:1`. The dimension line reports the rendered width in millimetres. Section A–A is a small cross-section view of the current drawing, while the numeric twin reports members, tips, junctions, rendered length in millimetres, elapsed growth time, and reached contribution points out of the total point count.
+
+The cycle is grow → hold → rewind → replay. Reduced-motion users receive a completed static drawing. The canvas requests animation only while growth or the section pointer line is moving, and its intersection observer pauses it when the graph is offscreen. The graph updates after `github-snapshot.json` is regenerated and the editor page is reloaded.
+
 ## Offline builds and generated changes
 
 ```text

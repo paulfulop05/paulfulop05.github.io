@@ -43,15 +43,10 @@ export function createTree(host, { nodes, initial, onSelect }) {
         item.setAttribute("role", "treeitem");
         const last = index === branch.length - 1;
         const appendGuides = (button) => {
-          for (const isLast of ancestors.slice(0, -1)) {
-            const guide = make("span", `tree-guide-cell${isLast ? "" : " is-continuing"}`);
-            guide.setAttribute("aria-hidden", "true");
-            button.append(guide);
-          }
-          if (ancestors.length) {
-            const connector = make("span", `tree-connector-cell${last ? " is-last" : ""}`);
-            connector.setAttribute("aria-hidden", "true");
-            button.append(connector);
+          for (const _ of ancestors) {
+            const indent = make("span", "tree-depth-cell");
+            indent.setAttribute("aria-hidden", "true");
+            button.append(indent);
           }
         };
         if (node.children) {

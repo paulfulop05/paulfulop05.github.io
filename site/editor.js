@@ -258,6 +258,7 @@ function projectSpec(project, parent) {
   const hasShots = Boolean(project.images?.length);
   const mountWall = hasWall
     ? () => {
+        if (narrow.matches) return () => {};
         const wallHost = make("div", "project-code-wall");
         wallHost.tabIndex = 0;
         wallHost.setAttribute("aria-label", `${project.repo} source code viewer`);
@@ -400,7 +401,8 @@ function workSpec() {
   const orgs = new Set(jobs.map((item) => item.org).filter(Boolean));
   const workIcon = (item, className) => {
     const image = make("img", className);
-    image.src = item.icon;
+    const source = String(item.icon || "");
+    image.src = /^(?:[a-z]+:|\/)/i.test(source) ? source : `../${source.replace(/^\.\//, "")}`;
     image.alt = "";
     image.setAttribute("aria-hidden", "true");
     image.loading = "lazy";

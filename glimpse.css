@@ -275,6 +275,14 @@ body {
 }
 
 @media (max-width: 640px) {
+  body {
+    --bar-h: 38px;
+  }
+
+  .stage {
+    min-height: min(560px, 100svh);
+  }
+
   .brand span {
     display: inline;
   }
@@ -282,5 +290,21 @@ body {
   .switch {
     top: calc(5 * var(--cell-h));
     right: 8px;
+  }
+
+  .switch.is-solo {
+    top: calc(5 * var(--cell-h));
+    display: none;
+  }
+
+  .enter::before {
+    content: "tap / ";
+    color: var(--dim);
+  }
+
+  .enter {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%);
   }
 }

@@ -419,27 +419,30 @@ function aboutSpec() {
 }
 
 function stackSpec() {
-  const cols = narrow.matches ? 2 : 3;
   const groups = stackGroups();
-  const grid = (list, width) => {
-    const rows = [];
-    for (let k = 0; k < list.length; k += cols) {
-      rows.push({
-        segments: list.slice(k, k + cols).flatMap((tool, j) => [...(j ? ["  "] : []), { icon: tool.icon, letter: tool.name }, " ", [tool.name.padEnd(width)]]),
-      });
-    }
-    return rows;
-  };
+  const grid = (list) => list.length ? [{
+    segments: [{
+      node() {
+        const host = make("span", "stack-command-grid");
+        for (const tool of list) {
+          const item = make("span", "stack-command-item");
+          item.append(glyph(tool.icon, tool.name), make("span", "stack-command-name", tool.name));
+          host.append(item);
+        }
+        return host;
+      },
+    }],
+  }] : [];
   return {
     cwd: "~/site/stack",
     branch: null,
     blocks: [
       { cmd: "stack --description", out: [{ segments: ["languages, frameworks, tools, and core concepts I’ve used along the way"], className: "t-prose" }] },
-      { cmd: "stack --languages", out: grid(groups.languages, 12) },
-      { cmd: "stack --frameworks", out: grid(groups.frameworks, 12) },
-      { cmd: "stack --tools", out: grid(groups.tools, 12) },
+      { cmd: "stack --languages", out: grid(groups.languages) },
+      { cmd: "stack --frameworks", out: grid(groups.frameworks) },
+      { cmd: "stack --tools", out: grid(groups.tools) },
       { cmd: "stack --concepts", out: groups.concepts.map((name) => ({ segments: [[name, "md-code"]] })) },
-      ...(stack.ai?.length ? [{ cmd: "stack --ai-tools", out: [...grid(stack.ai, 12), { segments: ["listed by the owner"], className: "t-dim" }] }] : []),
+      ...(stack.ai?.length ? [{ cmd: "stack --ai-tools", out: [...grid(stack.ai), { segments: ["listed by the owner"], className: "t-dim" }] }] : []),
       { cmd: "stack --site", out: stack.site.map((tool) => ({ segments: [{ icon: tool.icon, letter: tool.name }, " ", [tool.name.padEnd(20)], [tool.via, "t-dim"]] })) },
       { loadBlocks: async () => recentCommitBlocks(await loadCommits()) },
       calendarBlock(),

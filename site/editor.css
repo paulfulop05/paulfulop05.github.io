@@ -764,6 +764,20 @@ a.md-link:hover {
   opacity: 0.8;
 }
 
+.stack-command-grid {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  column-gap: 2.5ch;
+  row-gap: 0;
+}
+
+.stack-command-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 1ch;
+  white-space: nowrap;
+}
+
 .t-code {
   display: grid;
   margin: 2px 0 6px calc(6 * var(--cell-w));
@@ -1927,7 +1941,7 @@ a.md-link:hover {
   min-height: 22px;
   align-items: center;
   justify-content: space-between;
-  background: var(--line);
+  background: var(--bg);
   color: var(--ink);
   font-size: 12px;
 }
@@ -1935,8 +1949,8 @@ a.md-link:hover {
 .profile-mode {
   align-self: stretch;
   padding: 4px 8px;
-  background: var(--accent);
-  color: var(--bg);
+  background: var(--line);
+  color: var(--ink);
 }
 
 .profile-position {
@@ -2703,6 +2717,10 @@ a.md-link.t-org:hover {
     grid-template-columns: repeat(2, max-content);
     grid-template-rows: none;
     grid-auto-columns: auto;
+  }
+
+  .stack-command-grid {
+    grid-template-columns: repeat(2, max-content);
   }
 
   .commit-cells {

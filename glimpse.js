@@ -151,6 +151,7 @@ const EYE_GLYPH_H = EYE_GLYPH_PX * 1.08;
 const EYE_TONE = { floor: 0.04, range: 0.9, gamma: 1.2, base: 0.05, bold: 0.55 };
 const KEY_EDGE = 18;
 const KEY_SCALES = [1, 0.9, 0.8, 0.7, 0.62];
+const MOBILE_KEY_SCALES = [0.42, 0.38];
 const TYPE_FOCUS_MS = 1400;
 const POINTER_LOCK_MS = 2500;
 const DIVE = { count: 6000, phone: 3000, buckets: 10, ms: 1700 };
@@ -2107,7 +2108,8 @@ function loop() {
 
 function layoutKeyboard() {
   if (!features.keyboard) return;
-  if (KEY_SCALES.some((scale) => placeKeyboard(scale))) return;
+  const scales = matchMedia("(max-width: 640px)").matches ? MOBILE_KEY_SCALES : KEY_SCALES;
+  if (scales.some((scale) => placeKeyboard(scale))) return;
   hands = [];
   if (glass) glass.style.display = "none";
 }

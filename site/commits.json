@@ -1,37 +1,37 @@
 {
- "fetchedAt": "2026-12-03T15:07:40.036Z",
+ "fetchedAt": "2026-12-03T19:20:20.917Z",
  "accounts": [
   {
    "login": "paulfulop05",
    "label": "main",
    "commits": [
     {
+     "sha7": "614c5c4",
+     "date": "2026-11-30",
+     "message": "Add acknowledgements and licensing information",
+     "repo": "nvim-portfolio",
+     "url": "https://github.com/paulfulop05/nvim-portfolio/commit/614c5c4debdd4583d8c1766fc30e00f04235042d"
+    },
+    {
+     "sha7": "fb7b33b",
+     "date": "2026-11-30",
+     "message": "Simplify README by removing extensive setup details",
+     "repo": "nvim-portfolio",
+     "url": "https://github.com/paulfulop05/nvim-portfolio/commit/fb7b33b7ef544766c1ec4c90814466a40169b1b0"
+    },
+    {
+     "sha7": "c3427cb",
+     "date": "2026-11-30",
+     "message": "Initial commit",
+     "repo": "nvim-portfolio",
+     "url": "https://github.com/paulfulop05/nvim-portfolio/commit/c3427cb02bff51812766f0dc395f8150b6f1cdc7"
+    },
+    {
      "sha7": "b61a64c",
      "date": "2026-09-28",
      "message": "Rename DifficultyEnum to Difficulty",
      "repo": "Momentifly-backend",
      "url": "https://github.com/INTEGRA-Momentifly/Momentifly-backend/commit/b61a64c1a72f0530d9e5456f1cdb7c0e6a5b1b0b"
-    },
-    {
-     "sha7": "4b67734",
-     "date": "2026-02-14",
-     "message": "Revise coursework note and add portfolio section",
-     "repo": "paulfulop05",
-     "url": "https://github.com/paulfulop05/paulfulop05/commit/4b67734d8f214448125e51d245e975cbcea7caf0"
-    },
-    {
-     "sha7": "8d4e91b",
-     "date": "2026-01-23",
-     "message": "Add snake animation image to README",
-     "repo": "paulfulop05",
-     "url": "https://github.com/paulfulop05/paulfulop05/commit/8d4e91bd9a966a838efcee9b660d2ea930658c76"
-    },
-    {
-     "sha7": "d6dc7aa",
-     "date": "2026-01-23",
-     "message": "Update README.md",
-     "repo": "paulfulop05",
-     "url": "https://github.com/paulfulop05/paulfulop05/commit/d6dc7aa92cbeca3eaac44be3d458851fe4b9c2e6"
     }
    ]
   },
@@ -39,6 +39,13 @@
    "login": "PaulFulop",
    "label": "student",
    "commits": [
+    {
+     "sha7": "81689ce",
+     "date": "2026-11-30",
+     "message": "changes",
+     "repo": "nvim-portfolio",
+     "url": "https://github.com/paulfulop05/nvim-portfolio/commit/81689ce78d3caa84af0dd220642a218f00f4d166"
+    },
     {
      "sha7": "1e455c4",
      "date": "2026-11-24",
@@ -59,13 +66,6 @@
      "message": "fixing quest inconsitencies after merge",
      "repo": "Momentifly-backend",
      "url": "https://github.com/INTEGRA-Momentifly/Momentifly-backend/commit/bd0d5570191cf27feb0ca1c06a53e20afbe59263"
-    },
-    {
-     "sha7": "9539056",
-     "date": "2026-11-23",
-     "message": "fixing old version of the dataseeder from main",
-     "repo": "Momentifly-backend",
-     "url": "https://github.com/INTEGRA-Momentifly/Momentifly-backend/commit/95390560000dbcb181c8ef622c57defc761b45c6"
     }
    ]
   }

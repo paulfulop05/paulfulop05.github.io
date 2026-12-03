@@ -314,7 +314,7 @@ if (FETCH_GH) {
             return repository?.private === false
               && !excludeRepos.has(repository.name)
               && !excludeRepos.has(repository.full_name)
-              && !message.startsWith("Merge ");
+              && !/^merg(?:e|ing)\s/i.test(message.trimStart());
           })
           .slice(0, count)
           .map((item) => {

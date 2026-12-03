@@ -63,11 +63,25 @@ Online builds fetch each configured file from the repository default branch, nor
 
 ## Updating from GitHub
 
-Install and authenticate GitHub CLI once:
+Online updates require GitHub CLI (`gh`) installed and authenticated as the portfolio owner. Install it for your operating system from [cli.github.com](https://cli.github.com/), then sign in and verify the account:
 
 ```text
 gh auth login
 gh auth status
+```
+
+On Windows, VS Code and its agent processes inherit `PATH` when VS Code starts. If you install `gh` or add it to `PATH` while VS Code is already open, reloading the project or window may not refresh the agent's environment. Fully quit all VS Code windows and start VS Code again. The standard installer location is `C:\Program Files\GitHub CLI`; that directory must be in the `PATH` inherited by VS Code. If a normal terminal recognizes `gh` but the portfolio build does not, compare the terminal and VS Code environments or launch VS Code from a newly opened terminal after updating `PATH`.
+
+If the executable is installed but not found by name, the full path can distinguish a `PATH` problem from an authentication problem:
+
+```powershell
+& 'C:\Program Files\GitHub CLI\gh.exe' auth status
+```
+
+An invalid or expired token is separate from `gh` not being found. Re-authenticate only if `gh auth status` reports an invalid token:
+
+```text
+gh auth login
 ```
 
 Then preview the online update:
@@ -77,6 +91,8 @@ node scripts/build-data.mjs --fetch-github --dry-run
 ```
 
 The preview fetches the public, non-fork repository count, this year's contribution calendar, and configured wall files. It writes nothing and reports repository count old → new, contribution total old → new, changed days, and each wall file's line count.
+
+The preview also reports the commit count for each configured account and up to its first three messages.
 
 Recent commit summaries are configured separately in `portfolio.config.json`:
 
@@ -91,9 +107,23 @@ Recent commit summaries are configured separately in `portfolio.config.json`:
 }
 ```
 
-Replace the student placeholder with the actual GitHub login when ready; entries whose login contains `<` are skipped. The fetch makes one GitHub commit-search request per configured, non-placeholder account, keeps only explicitly public repositories, removes excluded repositories and merge commits, and stores the first line of each message (up to 72 characters) in `site/commits.json`. A failed account request keeps that account's previous cached entries. `--dry-run` prints each account's result count and up to its first three messages without writing files. Offline builds do not read or write `site/commits.json`.
+Set `count` to the maximum number of commits to show per account (default: 8). Put one GitHub login and display label in `accounts` for each person. A login containing `<` is treated as an unfilled placeholder and skipped; the current student account in this repository is `PaulFulop`. The fetch makes exactly one commit-search API request per non-placeholder account, asking for up to 50 search results and then filtering them before taking the first `count`.
 
-The stack page loads this file only after its contribution calendar finishes. For each account with commits, the terminal shows the `git log --oneline` command, account label, and linked commit rows. Missing or empty commit data produces no commit section. Rows link the short SHA to GitHub and show date, message, and repository; narrow screens hide the repository column.
+Repositories are filtered in two stages:
+
+- Private repositories are excluded automatically. Only search results with `repository.private === false` are retained; you do not need to list private repositories in `excludeRepos`.
+- `excludeRepos` is a manually maintained denylist for public repositories that should not appear. You can hardcode either the repository name or its full `OWNER/REPOSITORY` name. For example:
+
+```json
+"excludeRepos": [
+  "Momentifly-backend",
+  "INTEGRA-Momentifly/Momentifly-frontend"
+]
+```
+
+Use the repository's exact casing. Exclusions apply across all configured accounts. After the private/exclusion filters, merge titles beginning with “merge” or “merging” (case-insensitive) are removed. Each saved item contains a seven-character SHA, date, first message line (trimmed to 72 characters), repository name, and GitHub commit URL. A failed account request warns and preserves that account's previous entries in `site/commits.json`; a successful request replaces that account's list. The online build stages all outputs and writes only after the fetch work completes. Offline builds do not read or write `site/commits.json`.
+
+The stack page loads this file only after its contribution calendar finishes. For each account with commits, the terminal shows `git log --oneline -n <count> --author=<login>`, the account label, and linked commit rows. Missing or empty commit data produces no commit section. Rows link the short SHA to GitHub and show date, message, and repository; narrow screens hide the repository column. The repository includes an empty `site/commits.json` cache so the offline stack page has no missing-file request before the first online fetch.
 
 When the preview is correct, run:
 

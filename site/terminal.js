@@ -60,7 +60,7 @@ export function glyph(icon, letter) {
   if (!icon?.path) return make("span", "t-glyph", (letter || "?").slice(0, 1));
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("viewBox", `0 0 ${icon.box || 24} ${icon.box || 24}`);
-  svg.setAttribute("class", "t-icon");
+  svg.setAttribute("class", icon.outline ? "t-icon t-icon-outline" : "t-icon");
   svg.setAttribute("aria-hidden", "true");
   if (icon.credit) svg.dataset.tip = icon.credit;
   const path = document.createElementNS(SVG, "path");

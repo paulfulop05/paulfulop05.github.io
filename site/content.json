@@ -1,6 +1,6 @@
 {
  "owner": "paulfulop05",
- "fetchedAt": "2026-12-03T01:59:44.753Z",
+ "fetchedAt": "2026-12-03T13:59:32.327Z",
  "about": {
   "repo": "paulfulop05",
   "lines": [
@@ -18,6 +18,7 @@
  "projects": [
   {
    "repo": "elderycare",
+   "path": "featured",
    "url": "https://elderycare.vercel.app/",
    "description": "A healthcare coordination platform that helps elderly people and residential care hospitals communicate more easily. Doctors and administrators can schedule appointments, manage patient records, and monitor health progress in one place.",
    "language": "Next.js",
@@ -164,6 +165,7 @@
   },
   {
    "repo": "eco-rewards",
+   "path": "featured",
    "url": null,
    "description": "Award-winning hackathon project. A mobile app that uses AI to help you make sustainable fashion choices. Assess clothing quality, donate responsibly, and earn discounts from eco-friendly brands.",
    "language": "React Native",
@@ -234,6 +236,7 @@
   },
   {
    "repo": "toy-language-interpreter",
+   "path": "featured",
    "url": null,
    "description": "A multi-threaded toy programming language interpreter with a JavaFX GUI, built as part of the Advanced Programming Methods course at UBB. Supports a custom imperative language with types, expressions, concurrency primitives, file I/O, and garbage collection.",
    "language": "Java",
@@ -378,6 +381,7 @@
   },
   {
    "repo": "chess-game",
+   "path": "featured",
    "url": null,
    "description": "A simple chess game with an appealing GUI and sound effects, made with C# and the .NET framework.",
    "language": "C#",
@@ -504,6 +508,7 @@
   },
   {
    "repo": "psh",
+   "path": "more",
    "url": null,
    "description": "A minimal shell written in C for Windows. Runs external programs and supports a small set of built-in commands like cd, help, and exit.",
    "language": "C",
@@ -627,6 +632,7 @@
   },
   {
    "repo": "obstruction-game",
+   "path": "more",
    "url": null,
    "description": "A board-game implementation of Obstruction in Python, with a pygame UI and a terminal mode.",
    "language": "Python",
@@ -758,6 +764,7 @@
   },
   {
    "repo": "snake-game",
+   "path": "more",
    "url": null,
    "description": "Simple snake game with a GUI, made in Qt Creator using C++.",
    "language": "C++",
@@ -821,6 +828,7 @@
   },
   {
    "repo": "lee-s-algorithm",
+   "path": "more",
    "url": null,
    "description": "An illustration of how Lee's pathfinding algorithm works, written in C#.",
    "language": "C#",
@@ -888,6 +896,300 @@
     "\u0001IMG1\u0001",
     ""
    ]
+  },
+  {
+   "repo": "momentifly-backend",
+   "path": "featured/momentifly",
+   "url": null,
+   "description": "Backend part of the application built during the practice program",
+   "language": "Java",
+   "branch": "main",
+   "github": "https://github.com/INTEGRA-Momentifly/Momentifly-backend",
+   "stack": [
+    "Java",
+    "Spring Boot"
+   ],
+   "code": [
+    {
+     "repo": "Momentifly-backend",
+     "path": "service/TaskService.java",
+     "lang": "java",
+     "firstLine": 1,
+     "lines": [
+      "package integra.momentifly.service;",
+      "",
+      "import integra.momentifly.dto.WriteTaskRequest;",
+      "import integra.momentifly.exception.InvalidDataException;",
+      "import integra.momentifly.exception.NotFoundException;",
+      "import integra.momentifly.model.Task;",
+      "import integra.momentifly.repository.TaskRepository;",
+      "import lombok.RequiredArgsConstructor;",
+      "import org.springframework.stereotype.Service;",
+      "",
+      "import java.util.List;",
+      "import java.util.UUID;",
+      "",
+      "@Service",
+      "@RequiredArgsConstructor",
+      "public class TaskService {",
+      "    private final TaskRepository taskRepository;",
+      "    private final UserService userService;",
+      "",
+      "    public List<Task> getAllTasksForUser(String username) {",
+      "        return taskRepository.findByUser_Username(username);",
+      "    }",
+      "",
+      "    public Task getTaskById(UUID taskId, String username) throws NotFoundException {",
+      "        return taskRepository.findByIdAndUser_Username(taskId, username)",
+      "                .orElseThrow(() -> new NotFoundException(\"Task not found\"));",
+      "    }",
+      "",
+      "    public Task addTask(String username, WriteTaskRequest writeTaskRequest) throws InvalidDataException {",
+      "        var task = new Task();",
+      "        task.setUser(userService.getUserByUsername(username));",
+      "        task.setDescription(writeTaskRequest.description());",
+      "        task.setDueDate(writeTaskRequest.dueDate());",
+      "        task.setDifficulty(writeTaskRequest.difficulty());",
+      "        return taskRepository.save(task);",
+      "    }",
+      "",
+      "    public void removeTask(UUID taskId, String username) throws NotFoundException {",
+      "        taskRepository.delete(getTaskById(taskId, username));",
+      "    }",
+      "",
+      "    public Task updateTask(UUID taskId, String username, WriteTaskRequest writeTaskRequest) throws NotFoundException {",
+      "        Task task = getTaskById(taskId, username);",
+      "        task.setDescription(writeTaskRequest.description());",
+      "        task.setDueDate(writeTaskRequest.dueDate());",
+      "        task.setDifficulty(writeTaskRequest.difficulty());",
+      "        return taskRepository.save(task);",
+      "    }",
+      "}"
+     ]
+    }
+   ],
+   "images": [],
+   "lines": [
+    "# momentifly-backend",
+    "",
+    "",
+    "### Backend part of the application built during the practice program",
+    "",
+    "Momentifly is an app built to help you organize your time, track tasks, and",
+    "stay motivated. It combines a calendar, a to-do list, and some fun game",
+    "features to keep things interesting.",
+    "",
+    "Built with Java · Spring Boot",
+    ""
+   ]
+  },
+  {
+   "repo": "momentifly-frontend",
+   "path": "featured/momentifly",
+   "url": null,
+   "description": "Frontend part of the application built during the practice program",
+   "language": "TypeScript",
+   "branch": "main",
+   "github": "https://github.com/INTEGRA-Momentifly/Momentifly-frontend",
+   "stack": [
+    "TypeScript",
+    "Angular"
+   ],
+   "code": [
+    {
+     "repo": "Momentifly-frontend",
+     "path": "src/app/pages/tasks/tasks.ts",
+     "lang": "java",
+     "firstLine": 1,
+     "lines": [
+      "import { Component, computed, inject, signal, OnInit } from '@angular/core';",
+      "import { TaskList } from '../../components/task-list/task-list';",
+      "import { Task } from '../../models/task.model';",
+      "import { TaskService } from '../../services/task.service';",
+      "import { ButtonDirective } from 'primeng/button';",
+      "import { TaskForm, CreateTaskRequest} from '../../components/task-form/task-form';",
+      "",
+      "type SortOption = 'date' | 'difficulty';",
+      "type TaskFilter = 'all' | 'today' | 'week';",
+      "",
+      "@Component({",
+      "  imports: [ButtonDirective, TaskList, TaskForm],",
+      "  selector: 'app-tasks',",
+      "  styleUrl: './tasks.css',",
+      "  templateUrl: './tasks.html',",
+      "})",
+      "export class Tasks implements OnInit {",
+      "  private taskService = inject(TaskService);",
+      "  tasks = signal<Task[]>([]);",
+      "  loading = signal(true);",
+      "  errorMessage = signal('');",
+      "  sortBy = signal<SortOption>('date');",
+      "  sortMenuOpen = signal(false);",
+      "  activeView = signal<TaskFilter>('all');",
+      "  filterAnimating = signal(false);",
+      "",
+      "  showTaskForm = signal(false);",
+      "",
+      "  toggleTaskForm(): void {",
+      "    this.showTaskForm.update(value => !value);",
+      "  }",
+      "",
+      "  createTask(request: CreateTaskRequest): void {",
+      "    this.errorMessage.set('');",
+      "",
+      "    this.taskService.createTask(request).subscribe({",
+      "      next: (createdTask) => {",
+      "        this.tasks.update(tasks => [...tasks, createdTask]);",
+      "        this.showTaskForm.set(false);",
+      "      },",
+      "      error: () => {",
+      "        this.errorMessage.set('Unable to create task. Please try again.');",
+      "      },",
+      "    });",
+      "  }",
+      "",
+      "  sortedTasks = computed(() => {",
+      "    const tasks = [...this.tasks()];",
+      "",
+      "    if (this.sortBy() === 'difficulty') {",
+      "      const difficultyOrder = { HARD: 0, MEDIUM: 1, EASY: 2 };",
+      "      return tasks.sort(",
+      "        (first, second) => difficultyOrder[first.difficulty] - difficultyOrder[second.difficulty],",
+      "      );",
+      "    }",
+      "",
+      "    return tasks.sort((first, second) => first.dueDate.localeCompare(second.dueDate));",
+      "  });",
+      "  visibleTasks = computed(() => {",
+      "    const view = this.activeView();",
+      "",
+      "    if (view === 'all') {",
+      "      return this.sortedTasks();",
+      "    }",
+      "",
+      "    const today = new Date();",
+      "    const todayKey = this.toDateKey(today);",
+      "",
+      "    if (view === 'today') {",
+      "      return this.sortedTasks().filter((task) => task.dueDate === todayKey);",
+      "    }",
+      "",
+      "    const day = today.getDay();",
+      "    const daysFromMonday = day === 0 ? 6 : day - 1;",
+      "    const weekStart = new Date(today);",
+      "    weekStart.setDate(today.getDate() - daysFromMonday);",
+      "    const weekEnd = new Date(weekStart);",
+      "    weekEnd.setDate(weekStart.getDate() + 6);",
+      "    const startKey = this.toDateKey(weekStart);",
+      "    const endKey = this.toDateKey(weekEnd);",
+      "",
+      "    return this.sortedTasks().filter((task) => task.dueDate >= startKey && task.dueDate <= endKey);",
+      "  });",
+      "  completedCount = computed(() => this.tasks().filter((task) => task.completed).length);",
+      "",
+      "  ngOnInit() {",
+      "    this.taskService.getAll().subscribe({",
+      "      next: (tasks) => {",
+      "        this.tasks.set(tasks);",
+      "        this.loading.set(false);",
+      "      },",
+      "      error: () => {",
+      "        this.errorMessage.set('Unable to load tasks. Please try again later.');",
+      "        this.loading.set(false);",
+      "      },",
+      "    });",
+      "  }",
+      "",
+      "  sortLabel = computed(() => (this.sortBy() === 'date' ? 'Dată' : 'Dificultate'));",
+      "",
+      "  toggleSortMenu() {",
+      "    this.sortMenuOpen.update((isOpen) => !isOpen);",
+      "  }",
+      "",
+      "  setSort(sort: SortOption) {",
+      "    this.sortBy.set(sort);",
+      "    this.sortMenuOpen.set(false);",
+      "  }",
+      "",
+      "  setView(view: TaskFilter) {",
+      "    if (this.activeView() === view) {",
+      "      return;",
+      "    }",
+      "",
+      "    this.activeView.set(view);",
+      "    this.filterAnimating.set(true);",
+      "    window.setTimeout(() => this.filterAnimating.set(false), 280);",
+      "  }",
+      "",
+      "  private toDateKey(date: Date) {",
+      "    return date.toISOString().slice(0, 10);",
+      "  }",
+      "}"
+     ]
+    }
+   ],
+   "images": [
+    {
+     "file": "/assets/shots/momentifly/mtfl1.png",
+     "source": "assets/shots/momentifly/mtfl1.png",
+     "alt": "momentifly-frontend screenshot 1",
+     "xray": false
+    },
+    {
+     "file": "/assets/shots/momentifly/mtfl2.png",
+     "source": "assets/shots/momentifly/mtfl2.png",
+     "alt": "momentifly-frontend screenshot 2",
+     "xray": false
+    },
+    {
+     "file": "/assets/shots/momentifly/mtfl3.png",
+     "source": "assets/shots/momentifly/mtfl3.png",
+     "alt": "momentifly-frontend screenshot 3",
+     "xray": false
+    },
+    {
+     "file": "/assets/shots/momentifly/mtfl4.png",
+     "source": "assets/shots/momentifly/mtfl4.png",
+     "alt": "momentifly-frontend screenshot 4",
+     "xray": false
+    },
+    {
+     "file": "/assets/shots/momentifly/mtfl5.png",
+     "source": "assets/shots/momentifly/mtfl5.png",
+     "alt": "momentifly-frontend screenshot 5",
+     "xray": false
+    },
+    {
+     "file": "/assets/shots/momentifly/mtfl6.png",
+     "source": "assets/shots/momentifly/mtfl6.png",
+     "alt": "momentifly-frontend screenshot 6",
+     "xray": false
+    }
+   ],
+   "lines": [
+    "# momentifly-frontend",
+    "",
+    "\u0001IMG0\u0001",
+    "",
+    "### Frontend part of the application built during the practice program",
+    "",
+    "Momentifly is an app built to help you organize your time, track tasks, and",
+    "stay motivated. It combines a calendar, a to-do list, and some fun game",
+    "features to keep things interesting.",
+    "",
+    "Built with TypeScript · Angular",
+    "",
+    "\u0001IMG1\u0001",
+    "",
+    "\u0001IMG2\u0001",
+    "",
+    "\u0001IMG3\u0001",
+    "",
+    "\u0001IMG4\u0001",
+    "",
+    "\u0001IMG5\u0001",
+    ""
+   ]
   }
  ],
  "work": [
@@ -946,7 +1248,7 @@
    "url": "mailto:paulfulop52@gmail.com",
    "icon": {
     "slug": "mail",
-    "path": "M2 4h20v16H2z M22 7l-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"
+    "path": "M22 6.5 12 13 2 6.5 M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"
    }
   },
   {
@@ -965,11 +1267,5 @@
     "path": "M20.447 20.452h-3.554v-5.569c0-1.328-.024-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.35V9h3.414v1.561h.049c.476-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286ZM5.337 7.433a2.062 2.062 0 1 1 0-4.124 2.062 2.062 0 0 1 0 4.124Zm1.782 13.019H3.555V9h3.564v11.452ZM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003Z"
    }
   }
- ],
- "more": [
-  "psh",
-  "obstruction-game",
-  "snake-game",
-  "lee-s-algorithm"
  ]
 }

@@ -1,5 +1,6 @@
 import { createWatch } from "./watch.js";
 import { createBar } from "./bar.js";
+import { projectTree, sidebarNode } from "./project-tree.js";
 import { createTree } from "./tree.js";
 import { createTerminal, glyph } from "./terminal.js";
 import { createBlueprint } from "./blueprint.js";
@@ -100,39 +101,22 @@ const about = (() => {
   return { name: content.about.repo, bio: text, links };
 })();
 
-const MORE = new Set(content.more || []);
-const OMARCHY = new Set();
 function stackGroups() {
   return { languages: stack.languages || [], frameworks: stack.frameworks || [], tools: stack.tools || [], concepts: stack.concepts || [] };
 }
-const projectEntries = content.projects.map((project) => ({ id: project.repo, label: project.repo, kind: "project", data: project, parent: MORE.has(project.repo) ? "more" : OMARCHY.has(project.repo) ? "omarchy" : null }));
-const children = projectEntries.filter((entry) => entry.parent);
-const childrenOf = (id) => children.filter((entry) => entry.parent === id);
+const { root: projectRoot, folders, files: projectEntries } = projectTree(content.projects, content.more);
 const entries = [
   { id: "about", label: "whoami", kind: "about", tile: "about" },
-  { id: "projects", label: "projects", kind: "projects" },
-  { id: "featured", label: "featured", kind: "featured" },
+  projectRoot, ...folders.values(), ...projectEntries,
   { id: "help", label: "help", kind: "help" },
-  ...projectEntries.filter((entry) => !entry.parent),
   { id: "work", label: "work/", kind: "work", tile: "work" },
   { id: "cv", label: "cv.pdf", kind: "cv" },
-  ...(childrenOf("more").length ? [{ id: "more", label: "more/", kind: "more" }] : []),
   ...(stack ? [{ id: "stack", label: "stack/", kind: "stack", tile: "stack" }] : []),
-  ...children,
 ];
 const entryOf = (kind) => entries.find((entry) => entry.kind === kind);
 const treeNodes = [
   { label: "whoami.md", entry: entryOf("about") },
-  {
-    label: "projects",
-    expanded: true,
-    children: [
-      { label: "featured", expanded: true, children: projectEntries.filter((entry) => !entry.parent).map((entry) => ({ label: `${entry.label}.md`, entry })) },
-      ...(childrenOf("more").length
-        ? [{ label: "more", children: childrenOf("more").map((entry) => ({ label: `${entry.label}.md`, entry })) }]
-        : []),
-    ],
-  },
+  sidebarNode(projectRoot),
   { label: "work.md", entry: entryOf("work") },
   { label: "cv.pdf", entry: entryOf("cv") },
   ...(stack ? [{ label: "stack.md", entry: entryOf("stack") }] : []),
@@ -329,7 +313,7 @@ function projectSpec(project, parent) {
     ...(project.url ? [linkLine("url", project.url)] : []),
   ].filter(Boolean);
   return {
-    cwd: `~/site/projects/${parent === "more" ? "more" : "featured"}/${project.repo}`,
+    cwd: `~/site/projects/${parent}/${project.repo}`,
     branch: project.branch || "main",
     shots: project.images || [],
     blocks: [
@@ -476,8 +460,8 @@ function stackSpec() {
       { cmd: "stack --concepts", out: groups.concepts.map((name) => ({ segments: [[name, "md-code"]] })) },
       ...(stack.ai?.length ? [{ cmd: "stack --ai-tools", out: [...grid(stack.ai, 12), { segments: ["listed by the owner"], className: "t-dim" }] }] : []),
       { cmd: "stack --site", out: stack.site.map((tool) => ({ segments: [{ icon: tool.icon, letter: tool.name }, " ", [tool.name.padEnd(20)], [tool.via, "t-dim"]] })) },
-      calendarBlock(),
       { loadBlocks: async () => recentCommitBlocks(await loadCommits()) },
+      calendarBlock(),
     ],
   };
 }
@@ -639,35 +623,14 @@ function workSpec() {
   };
 }
 
-function moreSpec() {
-  return directorySpec(
-    "~/site/projects/more",
-    "ls",
-    childrenOf("more").map((entry) => ({ entry, label: `${entry.label}.md` })),
-  );
-}
 
 function directorySpec(cwd, command, items) {
   const out = items
     .filter(({ entry }) => entry)
-    .map(({ entry, label }) => ({ segments: [[label, "t-key", `#${entry.id}`]] }));
+    .map(({ entry, label }) => ({ segments: [[label, "t-key", `#${encodeURIComponent(entry.id)}`]] }));
   return { cwd, branch: null, blocks: [{ cmd: command, out }] };
 }
 
-function projectsSpec() {
-  return directorySpec("~/site/projects", "ls", [
-    { entry: entryOf("featured"), label: "featured/" },
-    { entry: entryOf("more"), label: "more/" },
-  ]);
-}
-
-function featuredSpec() {
-  return directorySpec(
-    "~/site/projects/featured",
-    "ls",
-    projectEntries.filter((entry) => !entry.parent).map((entry) => ({ entry, label: `${entry.label}.md` })),
-  );
-}
 
 function helpSpec() {
   const line = (label, text) => ({ segments: [[label, "t-key"], ` ${text}`] });
@@ -697,10 +660,9 @@ function helpSpec() {
 
 function textOf(entry) {
   if (entry.kind === "projects") return projectEntries.map((project) => project.label).join(" ");
-  if (entry.kind === "featured") return projectEntries.filter((project) => !project.parent).map((project) => `${project.label} ${project.data.description || ""}`).join(" ");
+  if (entry.kind === "folder") return entry.children.map(child => child.label).join(" ");
   if (entry.kind === "work") return (content.work || []).map((item) => `${item.title} ${item.org || ""} ${item.desc || ""}`).join(" ");
   if (entry.kind === "cv") return "curriculum vitae CV resume PDF download";
-  if (entry.kind === "more") return childrenOf("more").map((child) => `${child.data.repo} ${child.data.description || ""}`).join(" ");
   if (entry.kind === "help") return "Open pages with :<project_name> or :<file_name> without the extension. Navigate with j/k, arrows, h/l, Enter, and Tab.";
   if (entry.kind === "project") return [entry.data.repo, entry.data.description, entry.data.language, entry.data.lines.join(" ")].join(" ");
   if (entry.kind === "about") return content.about.lines.join(" ");
@@ -709,9 +671,8 @@ function textOf(entry) {
 }
 
 function barView(entry) {
-  if (entry.kind === "projects") return [["GROUPS", String(1 + Number(Boolean(entryOf("more"))))], ["PROJECTS", String(projectEntries.length)]];
-  if (entry.kind === "featured") return [["FEATURED", String(projectEntries.filter((project) => !project.parent).length)]];
-  if (entry.kind === "more") return [["MORE", String(childrenOf("more").length)]];
+  if (entry.kind === "projects") return [["GROUPS", String(entry.children.length)], ["PROJECTS", String(projectEntries.length)]];
+  if (entry.kind === "folder") return [[entry.label.toUpperCase(), String(entry.children.length)]];
   if (entry.kind === "project") {
     const p = entry.data;
     const shown = (value) => (value === null || value === undefined ? "—" : fmt(value));
@@ -735,16 +696,16 @@ function breadcrumbSegments(entry) {
   const home = { label: "~", entry: entryOf("about"), href: "/" };
   const site = { label: "site", entry: entryOf("about") };
   const projects = { label: "projects", entry: entryOf("projects") };
-  const featured = { label: "featured", entry: entryOf("featured") };
-  const more = { label: "more", entry: entryOf("more") };
   const root = [home, site];
 
   if (entry.kind === "about") return root;
   if (entry.kind === "projects") return [...root, projects];
-  if (entry.kind === "featured") return [...root, projects, featured];
-  if (entry.kind === "more") return [...root, projects, more];
-  if (entry.kind === "project") {
-    return [...root, projects, entry.parent === "more" ? more : featured, { label: entry.label, entry }];
+  if (entry.parent) {
+    const chain = [];
+    for (let item = entry; item && item !== projectRoot; item = folders.get(item.parent)) {
+      chain.unshift({ label: item.label, entry: item });
+    }
+    return [...root, projects, ...chain];
   }
   return [...root, { label: entry.label.replace(/\/$/, ""), entry }];
 }
@@ -754,7 +715,7 @@ function paintBreadcrumb(entry) {
   const lastSegment = segments[segments.length - 1];
   const appendSegment = (part, className = "") => {
     const link = make("a", `breadcrumb-segment ${className}`, part.label);
-    link.href = part.href || `#${part.entry.id}`;
+    link.href = part.href || `#${encodeURIComponent(part.entry.id)}`;
     if (part === lastSegment) link.setAttribute("aria-current", "page");
     breadcrumbPath.append(link);
   };
@@ -794,24 +755,23 @@ function open(entry) {
   hero = null;
   openEntry = entry;
   paintBreadcrumb(entry);
-  history.replaceState(null, "", `#${entry.id}`);
+  history.replaceState(null, "", `#${encodeURIComponent(entry.id)}`);
   buffer.scrollTop = 0;
   buffer.dataset.kind = entry.kind;
   watch?.setText(textOf(entry));
   bar.setView(barView(entry));
   if (entry.kind === "project") {
     const project = entry.data;
-    const route = `~/site/projects/${entry.parent === "more" ? "more" : "featured"}/${project.repo}`;
+    const route = `~/site/projects/${entry.parent}/${project.repo}`;
     winbar.textContent = `fish — ${route}`;
     terminal.show(projectSpec(project, entry.parent));
     cleanup = () => terminal.destroy();
-  } else if (entry.kind === "projects") {
-    winbar.textContent = "fish — ~/site/projects";
-    terminal.show(projectsSpec());
-    cleanup = () => terminal.destroy();
-  } else if (entry.kind === "featured") {
-    winbar.textContent = "fish — ~/site/projects/featured";
-    terminal.show(featuredSpec());
+  } else if (entry.children) {
+    const cwd = entry === projectRoot ? "~/site/projects" : `~/site/projects/${entry.id}`;
+    winbar.textContent = `fish — ${cwd}`;
+    terminal.show(directorySpec(cwd, "ls", entry.children.map(child => ({
+      entry: child, label: child.label + (child.children ? "/" : ".md"),
+    }))));
     cleanup = () => terminal.destroy();
   } else if (entry.kind === "about") {
     winbar.textContent = "fish — ~/site";
@@ -835,10 +795,6 @@ function open(entry) {
   */ } else if (entry.kind === "cv") {
     winbar.textContent = "fish — ~/site/cv.pdf";
     terminal.show(cvSpec());
-    cleanup = () => terminal.destroy();
-  } else if (entry.kind === "more") {
-    winbar.textContent = `fish — ~/site/projects/more · ${childrenOf("more").length} projects`;
-    terminal.show(moreSpec());
     cleanup = () => terminal.destroy();
   } else if (entry.kind === "help") {
     winbar.textContent = "fish — ~/site/help";
@@ -882,6 +838,9 @@ window.addEventListener("resize", queueFade);
 tabline.addEventListener("click", () => (editor.classList.contains("is-tree-open") ? closeDrawer() : openDrawer()));
 
 function findEntry(name) {
+  const relative = name.replace(/^~\/site\/projects\//, "").replace(/\/$/, "");
+  const exact = folders.get(relative) || openEntry?.children?.find(child => child.label === relative);
+  if (exact) return exact;
   const wanted = key(name.replace(/\/README\.md$/i, "").replace(/^~\/Projects\/?/, ""));
   if (!wanted || ["readmemd", "about", "whoami", "home"].includes(wanted)) return entries.find((entry) => entry.kind === "about");
   if (["git", "gitlog", "log"].includes(wanted)) return entries.find((entry) => entry.kind === "stack") || entries.find((entry) => entry.kind === "about");
@@ -1019,7 +978,6 @@ document.addEventListener("keydown", (event) => {
   } else if (event.key === "Enter") {
     event.preventDefault();
     if (!tree.activate()) return;
-    if (openEntry?.kind === "more") (buffer.querySelector(".arc-card") || buffer).focus({ preventScroll: true });
     else buffer.focus({ preventScroll: true });
     closeDrawer();
   } else if (event.key === "Escape") closeDrawer();

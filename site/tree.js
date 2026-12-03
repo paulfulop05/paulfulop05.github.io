@@ -32,7 +32,7 @@ export function createTree(host, { nodes, initial, onSelect }) {
   }
 
   function visibleEntries(branch = nodes) {
-    return branch.flatMap((node) => node.entry ? [node.entry] : node.expanded ? visibleEntries(node.children) : []);
+    return branch.flatMap((node) => node.children ? (node.expanded ? visibleEntries(node.children) : []) : [node.entry]);
   }
 
   function paint() {
@@ -52,7 +52,7 @@ export function createTree(host, { nodes, initial, onSelect }) {
         if (node.children) {
           const button = make("button", "tree-row tree-folder");
           button.type = "button";
-          button.dataset.folder = node.label;
+          button.dataset.folder = node.entry.id;
           button.title = node.label;
           button.setAttribute("aria-expanded", String(Boolean(node.expanded)));
           appendGuides(button);
@@ -60,7 +60,7 @@ export function createTree(host, { nodes, initial, onSelect }) {
           button.addEventListener("click", () => {
             node.expanded = !node.expanded;
             paint();
-            [...list.querySelectorAll(".tree-folder")].find((candidate) => candidate.dataset.folder === node.label)?.focus({ preventScroll: true });
+            [...list.querySelectorAll(".tree-folder")].find((candidate) => candidate.dataset.folder === node.entry.id)?.focus({ preventScroll: true });
           });
           item.append(button);
           if (node.expanded) {
@@ -97,7 +97,7 @@ export function createTree(host, { nodes, initial, onSelect }) {
   }
 
   function buttonFor(entry) {
-    return [...list.querySelectorAll(".tree-file")].find((button) => button.dataset.entry === entry?.id);
+    return [...list.querySelectorAll(".tree-row")].find(button => (button.dataset.entry ?? button.dataset.folder) === entry?.id);
   }
 
   function updateActive() {

@@ -760,6 +760,14 @@ a.md-link:hover {
   fill: currentColor;
 }
 
+.t-icon-outline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .t-glyph {
   display: inline-block;
   box-sizing: border-box;

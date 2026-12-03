@@ -24,7 +24,11 @@ This project is a static portfolio with a small editor-style application in `sit
 5. Add a public link in `url` or additional `links` if the project has one.
 6. Run `node scripts/build-data.mjs`. The project appears in `site/content.json`, and the editor shows it on the next page load.
 
-The `more: true` flag puts a project under the More branch. Keep repository names stable because navigation and generated IDs use them.
+### Grouping related repositories in the sidebar
+
+Set a project's top-level `path` to its containing folder relative to `projects/`: `"featured"` (default), `"more"`, or a nested path such as `"featured/Momentifly/services"`. This is separate from the filename in a project's `code` entry.
+
+For a frontend and backend, create two entries with distinct names and their respective `githubRepo` values. Give both the same `"path": "featured/Momentifly"` and run `node scripts/build-data.mjs`. Reload and expand the shared folder. Each slash adds a level; no directories on disk are needed. Moving a project by changing only its path preserves its hash link. Legacy `more: true` still maps to `more` when no path is specified.
 
 Each project's `stack` array is shown beside the `stack` label as a compact icon-and-name grid. It fills down each column before starting another; on small screens it switches to at most two columns. An empty or missing `stack` array omits the row.
 
@@ -47,7 +51,21 @@ Use objects when adding an icon:
 { "name": "Python", "icon": "assets/icons/python.svg" }
 ```
 
-Run the offline build. It regenerates `site/stack.json` and keeps icons from the previous generated file for unchanged names. No repository language statistics, favorite counts, byte totals, or per-repository GitHub language requests are used.
+### Adding or changing a stack item
+
+1. Edit the appropriate list in `portfolio.config.json`: `languages`, `frameworks`, `tools`, or `concepts`.
+2. For a new name, start with a string, for example `"Docker"`. Use the exact same spelling and capitalization wherever that item is referenced.
+3. If an icon is available, set the item to an object with its name and icon data:
+
+   ```json
+   { "name": "Docker", "icon": { "slug": "docker", "path": "..." } }
+   ```
+
+   The stack UI renders this path as a monochrome icon using the current theme. Simple Icons is the main source for brand marks: search [simpleicons.org](https://simpleicons.org/), open the icon, and use its slug and SVG path. The path data is stored locally in the config; the page does not download icons at runtime. For a general-purpose symbol rather than a brand logo, another SVG source such as Lucide can be used; its outline icons need the `"outline": true` flag so they render as strokes.
+4. If there is no suitable icon, leave the item as a string. The UI displays a small box with the item's first letter instead.
+5. Run the offline build. It regenerates `site/stack.json`; reload the portfolio and open `stack.md` to check the result.
+
+The build also preserves icons from the previous `site/stack.json` for names that remain unchanged. That is why `Qt`, `React`, and `React Native` can still have icons even though their entries in `portfolio.config.json` are plain strings: their icon objects were already in the generated stack file and are copied forward by exact name. If you rename an item, its previous icon will not be matched automatically; add the icon explicitly under the new name before rebuilding. No repository language statistics, favorite counts, byte totals, or per-repository GitHub language requests are used.
 
 ## Code wall
 

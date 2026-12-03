@@ -194,10 +194,14 @@ const ghRaw = (url) => execFileSync("gh", ["api", url, "-H", "Accept: applicatio
 const gql = (query) => gh("graphql", "-f", `query=${query}`).data;
 
 // ---------- 4. Projects ----------
-const MORE = [];
 const projects = CONFIG.projects.map((p) => {
   const id = slug(p.name);
-  if (p.more) MORE.push(id);
+  const folder = p.path ?? (p.more ? "more" : "featured");
+  const parts = typeof folder === "string" ? folder.split("/") : [];
+  if (!["featured", "more"].includes(parts[0]) ||
+      parts.some(part => !part.trim() || part !== part.trim() || [".", ".."].includes(part) || part.includes("\\"))) {
+    throw new Error(`${p.name}: invalid project path "${folder}"; use featured or more followed by /folder segments.`);
+  }
   const code = projectCode(p);
   const full = p.githubRepo || null;
   const mediaUrl = (s) =>
@@ -225,6 +229,7 @@ const projects = CONFIG.projects.map((p) => {
   ];
   return {
     repo: id,
+    path: folder,
     url: p.url || null,
     description: p.desc,
     language: p.stack?.[0] ?? null,
@@ -399,7 +404,6 @@ write("site/content.json", {
   achievements: CONFIG.achievements || [],
   cv: CONFIG.cv || null,
   links: CONFIG.links || [],
-  more: MORE,
 });
 if (FETCH_GH) {
   if (DRY_RUN) {

@@ -18,7 +18,7 @@
       "url": "mailto:paulfulop52@gmail.com",
       "icon": {
         "slug": "mail",
-        "path": "M2 4h20v16H2z M22 7l-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"
+        "path": "M22 6.5 12 13 2 6.5 M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"
       }
     },
     {
@@ -91,6 +91,7 @@
   "projects": [
     {
       "name": "elderyCare",
+      "path": "featured",
       "desc": "A healthcare coordination platform that helps elderly people and residential care hospitals communicate more easily. Doctors and administrators can schedule appointments, manage patient records, and monitor health progress in one place.",
       "long": "elderyCare is a web application for geriatric doctors and residential care teams. Role-based authentication, appointment scheduling, patient records, and health-metric history live in one dashboard. There is no public signup; the platform is meant for managed care teams. Built with Next.js, React, TypeScript, Tailwind CSS, Prisma, and PostgreSQL.",
       "githubRepo": "paulfulop05/elderycare",
@@ -119,6 +120,7 @@
     },
     {
       "name": "Eco Rewards",
+      "path": "featured",
       "desc": "Award-winning hackathon project. A mobile app that uses AI to help you make sustainable fashion choices. Assess clothing quality, donate responsibly, and earn discounts from eco-friendly brands.",
       "long": "Eco Rewards is a React Native app from the Hermes Hackathon 2025 (4th place, Future in Motion). It assesses clothing quality from photos, suggests responsible donation, and tracks rewards from eco-friendly brands. Built with React Native, Express, Node.js, Firebase, and TypeScript.",
       "githubRepo": "Alex-Clau/hackathon-hermes",
@@ -139,6 +141,7 @@
     },
     {
       "name": "Toy Language Interpreter",
+      "path": "featured",
       "desc": "A multi-threaded toy programming language interpreter with a JavaFX GUI, built as part of the Advanced Programming Methods course at UBB. Supports a custom imperative language with types, expressions, concurrency primitives, file I/O, and garbage collection.",
       "long": "A Java interpreter for a custom imperative language, structured with MVC. The language has int, bool, string, and Ref types, loops, heap operations, file I/O, and concurrency (fork, locks, semaphores, barriers, latches). A static type checker runs first, then mark-and-sweep garbage collection after every step. The JavaFX GUI shows the execution stack, symbol table, heap, file table, and synchronization tables, with one-step and run-all modes.",
       "githubRepo": "paulfulop05/Toy_Language_Interpreter",
@@ -160,6 +163,7 @@
     },
     {
       "name": "Chess Game",
+      "path": "featured",
       "desc": "A simple chess game with an appealing GUI and sound effects, made with C# and the .NET framework.",
       "long": "A chess game with a graphical board and sound effects, inspired by Lichess. Piece movement is modeled with object-oriented types on top of Windows Forms and the .NET framework, including move validation and check detection.",
       "githubRepo": "paulfulop05/Chess-Game",
@@ -192,7 +196,7 @@
           "firstLine": 1
         }
       ],
-      "more": true,
+      "path": "more",
       "shots": ["assets/shots/psh/psh.gif"],
       "stack": ["C"],
       "url": null
@@ -210,7 +214,7 @@
           "firstLine": 1
         }
       ],
-      "more": true,
+      "path": "more",
       "shots": [
         "assets/shots/obstruction/obstruction.png",
         "assets/shots/obstruction/obstruction.gif"
@@ -231,7 +235,7 @@
           "firstLine": 1
         }
       ],
-      "more": true,
+      "path": "more",
       "shots": ["assets/shots/snake/snake.png", "assets/shots/snake/snake.gif"],
       "stack": ["C++", "Qt"],
       "url": null
@@ -249,9 +253,45 @@
           "firstLine": 1
         }
       ],
-      "more": true,
+      "path": "more",
       "shots": ["assets/shots/lee/lee.png", "assets/shots/lee/lee.gif"],
       "stack": ["C#", ".NET"],
+      "url": null
+    },
+    {
+      "name": "momentifly-backend",
+      "desc": "Backend part of the application built during the practice program",
+      "long": "Momentifly is an app built to help you organize your time, track tasks, and stay motivated. It combines a calendar, a to-do list, and some fun game features to keep things interesting.",
+      "githubRepo": "INTEGRA-Momentifly/Momentifly-backend",
+      "code": [
+        {
+          "file": "assets/code_blocks/momentifly-backend.txt",
+          "path": "service/TaskService.java",
+          "lang": "java",
+          "firstLine": 1
+        }
+      ],
+      "path": "featured/momentifly",
+      "shots": [],
+      "stack": ["Java", "Spring Boot"],
+      "url": null
+    },
+    {
+      "name": "momentifly-frontend",
+      "desc": "Frontend part of the application built during the practice program",
+      "long": "Momentifly is an app built to help you organize your time, track tasks, and stay motivated. It combines a calendar, a to-do list, and some fun game features to keep things interesting.",
+      "githubRepo": "INTEGRA-Momentifly/Momentifly-frontend",
+      "code": [
+        {
+          "file": "assets/code_blocks/momentifly-frontend.txt",
+          "path": "src/app/pages/tasks/tasks.ts",
+          "lang": "java",
+          "firstLine": 1
+        }
+      ],
+      "path": "featured/momentifly",
+      "shots": ["assets/shots/momentifly/mtfl1.png", "assets/shots/momentifly/mtfl2.png", "assets/shots/momentifly/mtfl3.png","assets/shots/momentifly/mtfl4.png", "assets/shots/momentifly/mtfl5.png", "assets/shots/momentifly/mtfl6.png"],
+      "stack": ["TypeScript", "Angular"],
       "url": null
     }
   ],
@@ -271,8 +311,26 @@
   ],
   "stack": {
     "languages": ["C", "C++", "C#", "Java", "Python", "TypeScript"],
-    "frameworks": [".NET", "Express", "JavaFX", "Qt", "React", "React Native"],
-    "tools": ["Firebase", "MVC", "Next.js", "Node.js", "PostgreSQL", "Prisma", "pygame"],
+    "frameworks": [
+      ".NET",
+      { "name": "Angular", "icon": { "slug": "angular", "path": "M16.712 17.711H7.288l-1.204 2.916L12 24l5.916-3.373-1.204-2.916ZM14.692 0l7.832 16.855.814-12.856L14.692 0ZM9.308 0 .662 3.999l.814 12.856L9.308 0Zm-.405 13.93h6.198L12 6.396 8.903 13.93Z" } },
+      { "name": "JavaFX", "icon": { "slug": "openjdk", "path": "M11.915 0 11.7.215C9.515 2.4 7.47 6.39 6.046 10.483c-1.064 1.024-3.633 2.81-3.711 3.551-.093.87 1.746 2.611 1.55 3.235-.198.625-1.304 1.408-1.014 1.939.1.188.823.011 1.277-.491a13.389 13.389 0 0 0-.017 2.14c.076.906.27 1.668.643 2.232.372.563.956.911 1.667.911.397 0 .727-.114 1.024-.264.298-.149.571-.33.91-.5.68-.34 1.634-.666 3.53-.604 1.903.062 2.872.39 3.559.704.687.314 1.15.664 1.925.664.767 0 1.395-.336 1.807-.9.412-.563.631-1.33.72-2.24.06-.623.055-1.32 0-2.066.454.45 1.117.604 1.213.424.29-.53-.816-1.314-1.013-1.937-.198-.624 1.642-2.366 1.549-3.236-.08-.748-2.707-2.568-3.748-3.586C16.428 6.374 14.308 2.394 12.13.215zm.175 6.038a2.95 2.95 0 0 1 2.943 2.942 2.95 2.95 0 0 1-2.943 2.943A2.95 2.95 0 0 1 9.148 8.98a2.95 2.95 0 0 1 2.942-2.942zM8.685 7.983a3.515 3.515 0 0 0-.145.997c0 1.951 1.6 3.55 3.55 3.55 1.95 0 3.55-1.598 3.55-3.55 0-.329-.046-.648-.132-.951.334.095.64.208.915.336a42.699 42.699 0 0 1 2.042 5.829c.678 2.545 1.01 4.92.846 6.607-.082.844-.29 1.51-.606 1.94-.315.431-.713.651-1.315.651-.593 0-.932-.27-1.673-.61-.741-.338-1.825-.694-3.792-.758-1.974-.064-3.073.293-3.821.669-.375.188-.659.373-.911.5s-.466.2-.752.2c-.53 0-.876-.209-1.16-.64-.285-.43-.474-1.101-.545-1.948-.141-1.693.176-4.069.823-6.614a43.155 43.155 0 0 1 1.934-5.783c.348-.167.749-.31 1.192-.425zm-3.382 4.362a.216.216 0 0 1 .13.031c-.166.56-.323 1.116-.463 1.665a3.9 3.9 0 0 0-.2-.39c-.58-1.012-.914-1.642-1.16-2.08.315-.24 1.679-1.755 2.24-1.781zm13.394.01c.562.027 1.926 1.543 2.24 1.783-.246.438-.58 1.068-1.16 2.08a4.428 4.428 0 0 0-.163.309 32.354 32.354 0 0 0-.562-2.49 40.579 40.579 0 0 0-.482-1.652.216.216 0 0 1 .127-.03z" } },
+      "Qt",
+      "React",
+      "React Native",
+      { "name": "Spring Boot", "icon": { "slug": "springboot", "path": "m23.693 10.7058-4.73-8.1844c-.4094-.7106-1.4166-1.2942-2.2402-1.2942H7.2725c-.819 0-1.8308.5836-2.2402 1.2942L.307 10.7058c-.4095.7106-.4095 1.873 0 2.5837l4.7252 8.189c.4094.7107 1.4166 1.2943 2.2402 1.2943h9.455c.819 0 1.826-.5836 2.2402-1.2942l4.7252-8.189c.4095-.7106.4095-1.8731 0-2.5838zM10.9763 5.7547c0-.5365.4377-.9742.9742-.9742s.9742.4377.9742.9742v5.8217c0 .5366-.4377.9742-.9742.9742s-.9742-.4376-.9742-.9742zm.9742 12.4294c-3.6427 0-6.6077-2.965-6.6077-6.6077.0047-2.0896.993-4.0521 2.6685-5.304a.8657.8657 0 0 1 1.2142.1788.8657.8657 0 0 1-.1788 1.2143c-2.1602 1.6048-2.612 4.6592-1.0072 6.8194 1.6049 2.1603 4.6593 2.612 6.8195 1.0072 1.2378-.9177 1.9673-2.372 1.9673-3.9157a4.8972 4.8972 0 0 0-1.9861-3.925c-.386-.2824-.466-.8284-.1836-1.2143.2824-.386.8283-.466 1.2143-.1835 1.6895 1.2471 2.6826 3.2238 2.6873 5.3228z" } }
+    ],
+    "tools": [
+      { "name": "Docker", "icon": { "slug": "docker", "path": "M20.5 5A2.5 2.5 0 0 0 18 7.5 2.5 2.5 0 0 0 15.5 5H12v2a3 3 0 0 0 3 3h1.5v1.5H15A4.5 4.5 0 0 1 10.5 7V5H4a4 4 0 0 0-4 4v6a4 4 0 0 0 4 4h11a4 4 0 0 0 4-4v-5h2a3 3 0 0 0 3-3V5Z" } },
+      "Firebase",
+      { "name": "Git", "icon": { "slug": "git", "path": "M13.09 23.549a1.54 1.54 0 0 1-2.18 0L.451 13.089a1.54 1.54 0 0 1 0-2.179l7.191-7.19 2.733 2.733a1.85 1.85 0 0 0 .964 2.326v6.66a1.849 1.849 0 1 0 1.54 0V8.957l2.508 2.508a1.85 1.85 0 1 0 1.09-1.09l-2.634-2.634a1.85 1.85 0 0 0-2.378-2.377L8.73 2.63 10.91.451a1.54 1.54 0 0 1 2.179 0l10.459 10.46a1.54 1.54 0 0 1 0 2.179z" } },
+      "Next.js",
+      "Node.js",
+      "PostgreSQL",
+      "Prisma",
+      "pygame",
+      { "name": "SQL Server", "icon": { "slug": "database", "outline": true, "path": "M21 5a9 3 0 1 1-18 0a9 3 0 1 1 18 0 M3 5v14a9 3 0 0 0 18 0V5 M3 12a9 3 0 0 0 18 0" } }
+    ],
     "concepts": [
       "Object-Oriented Programming",
       "Data Structures",
@@ -281,13 +339,13 @@
       "Software Engineering Principles",
       "Operating Systems",
       "REST API",
-      "Git",
       "Agile",
-      "MVC"
+      "MVC",
+      "Layered Architecture"
     ]
   },
   "commits": {
-    "count": 8,
+    "count": 4,
     "accounts": [
       { "login": "paulfulop05", "label": "main" },
       { "login": "PaulFulop", "label": "student" }

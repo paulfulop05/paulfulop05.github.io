@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-12-03T01:59:44.753Z",
+ "fetchedAt": "2026-12-03T12:46:43.840Z",
  "accounts": [
   {
    "login": "paulfulop05",
@@ -32,34 +32,6 @@
      "message": "Update README.md",
      "repo": "paulfulop05",
      "url": "https://github.com/paulfulop05/paulfulop05/commit/d6dc7aa92cbeca3eaac44be3d458851fe4b9c2e6"
-    },
-    {
-     "sha7": "3658270",
-     "date": "2026-01-23",
-     "message": "Revise tech stack and include snake animation",
-     "repo": "paulfulop05",
-     "url": "https://github.com/paulfulop05/paulfulop05/commit/36582704a16e1e3c57a978343eba69202cb3cfb9"
-    },
-    {
-     "sha7": "3679940",
-     "date": "2026-01-23",
-     "message": "Add GitHub Actions workflow for Snake generation",
-     "repo": "paulfulop05",
-     "url": "https://github.com/paulfulop05/paulfulop05/commit/3679940fc5a7de961a119f860a53fe43e565ea0b"
-    },
-    {
-     "sha7": "095e6e8",
-     "date": "2026-01-23",
-     "message": "Update README with simplified introduction",
-     "repo": "paulfulop05",
-     "url": "https://github.com/paulfulop05/paulfulop05/commit/095e6e8d328ebf09e6fa8c322394e555036bfdbc"
-    },
-    {
-     "sha7": "dfe7ede",
-     "date": "2025-12-06",
-     "message": "Update README.md",
-     "repo": "paulfulop05",
-     "url": "https://github.com/paulfulop05/paulfulop05/commit/dfe7edeb7cf904be26d9ca953cfdb7e0faf19811"
     }
    ]
   },
@@ -94,34 +66,6 @@
      "message": "fixing old version of the dataseeder from main",
      "repo": "Momentifly-backend",
      "url": "https://github.com/INTEGRA-Momentifly/Momentifly-backend/commit/95390560000dbcb181c8ef622c57defc761b45c6"
-    },
-    {
-     "sha7": "70d0b28",
-     "date": "2026-11-23",
-     "message": "fixing build errors",
-     "repo": "Momentifly-backend",
-     "url": "https://github.com/INTEGRA-Momentifly/Momentifly-backend/commit/70d0b28231bd8acc129a620dfe4f1ac8637dafa6"
-    },
-    {
-     "sha7": "6f3edfb",
-     "date": "2026-11-19",
-     "message": "ticket-62: added immediate streak increment on the frontend when all dai",
-     "repo": "Momentifly-frontend",
-     "url": "https://github.com/INTEGRA-Momentifly/Momentifly-frontend/commit/6f3edfb8b8865ba40a06f46971b3fbff9de4bd0d"
-    },
-    {
-     "sha7": "e5e75a1",
-     "date": "2026-11-19",
-     "message": "ticket-62: fixed bug that only counts streak based on ONE quest completi",
-     "repo": "Momentifly-backend",
-     "url": "https://github.com/INTEGRA-Momentifly/Momentifly-backend/commit/e5e75a16c69949ffe19a78058dd909326c944424"
-    },
-    {
-     "sha7": "c589c34",
-     "date": "2026-11-18",
-     "message": "ticket-112: fixing remaining errors for ci pipeline",
-     "repo": "Momentifly-backend",
-     "url": "https://github.com/INTEGRA-Momentifly/Momentifly-backend/commit/c589c34e929f4c8a06196289911017170aa0335f"
     }
    ]
   }

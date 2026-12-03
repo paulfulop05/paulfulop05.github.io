@@ -3,6 +3,7 @@
 //   node scripts/build-data.mjs                 # offline mode: applies portfolio.config.json using sample/existing GitHub stats
 //   node scripts/build-data.mjs --fetch-github  # online mode: also fetches GitHub stats, calendar, code wall & recent commits via `gh` CLI
 import { execFileSync } from "node:child_process";
+import { externalLink } from "../intros/shared/urls.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,13 +32,7 @@ const checkGhAuth = () => {
 };
 const write = (file, value) => {
   const output = typeof value === "string" ? value : JSON.stringify(value, null, 1);
-  if (FETCH_GH || DRY_RUN) {
-    pendingWrites.set(file, output);
-    return;
-  }
-  fs.mkdirSync(path.dirname(path.join(ROOT, file)), { recursive: true });
-  fs.writeFileSync(path.join(ROOT, file), output);
-  console.log("wrote", file);
+  pendingWrites.set(file, output);
 };
 const slug = (s) => s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9.]+/g, "-").replace(/^-|-$/g, "");
 const CODE_LANG = {
@@ -57,12 +52,29 @@ const CODE_LANG = {
   rb: "ruby",
   lua: "lua",
 };
+function assetPath(input, field) {
+  if (typeof input !== "string" || !input || /[:%?#\x00-\x1f]/.test(input) ||
+      path.win32.isAbsolute(input) || input.split(/[\\/]/).includes("..")) {
+    throw new Error(field + ": expected a repository-relative file path");
+  }
+  const file = path.resolve(ROOT, input);
+  let ancestor = file;
+  while (!fs.existsSync(ancestor) && ancestor !== ROOT) ancestor = path.dirname(ancestor);
+  const relative = path.relative(fs.realpathSync(ROOT), fs.realpathSync(ancestor));
+  if (relative.split(path.sep)[0] === ".." || path.isAbsolute(relative)) throw new Error(field + ": outside repository");
+  return file;
+}
+
+function checkLink(value, field) {
+  if (value != null && !externalLink(value)) throw new Error(field + ": expected an HTTP(S) or mailto URL");
+}
+
 function projectCode(project) {
   const repo = project.githubRepo?.split("/").filter(Boolean).at(-1) || project.name;
   const files = [];
   for (const entry of project.code || []) {
     if (!entry.file) throw new Error(`${project.name}: code entry is missing its file`);
-    const file = path.join(ROOT, entry.file);
+    const file = assetPath(entry.file, "code.file");
     let source;
     try {
       source = fs.readFileSync(file, "utf8");
@@ -121,6 +133,7 @@ function syncIdentity() {
     if (!Array.isArray(links)) throw new Error("portfolio.config.json links must be an array");
     const items = links.map((link) => {
       if (!link?.label || !link?.url) throw new Error("Each configured link must have a label and URL");
+      checkLink(link.url, "links.url");
       const label = String(link.label);
       const icon = link.icon?.path
         ? `<svg${link.icon.slug === "mail" ? ' class="icon-mail"' : ""} viewBox="${esc(link.icon.viewBox || "0 0 24 24")}" aria-hidden="true" focusable="false"><path d="${esc(link.icon.path)}"/></svg>`
@@ -139,51 +152,60 @@ function syncIdentity() {
 
   // favicon.svg
   let fav = read("favicon.svg");
-  fav = fav.replace(/<title>[^<]*<\/title>/, `<title>${domain}</title>`);
+  fav = fav.replace(/<title>[^<]*<\/title>/, () => `<title>${domain}</title>`);
   write("favicon.svg", fav);
 
   // index.html
   let idx = read("index.html");
   idx = idx
-    .replace(/<title>[^<]*<\/title>/, `<title>${domain}</title>`)
-    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${domain} — a quiet wall of code. ${tagline}">`)
-    .replace(/(<a class="brand"[^>]*>.*?<span>)[^<]*(<\/span><\/a>)/s, `$1${domain}$2`)
-    .replace(/<h1 class="sr-only">[^<]*<\/h1>/, `<h1 class="sr-only">${domain} — ${tagline}</h1>`)
-    .replace(/<p class="note" aria-hidden="true">\/\/ [^<]*<\/p>/, `<p class="note" aria-hidden="true">// ${tagline}</p>`);
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${domain}</title>`)
+    .replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${domain} — a quiet wall of code. ${tagline}">`)
+    .replace(/(<a class="brand"[^>]*>.*?<span>)[^<]*(<\/span><\/a>)/s, (_, before, after) => before + domain + after)
+    .replace(/<h1 class="sr-only">[^<]*<\/h1>/, () => `<h1 class="sr-only">${domain} — ${tagline}</h1>`)
+    .replace(/<p class="note" aria-hidden="true">\/\/ [^<]*<\/p>/, () => `<p class="note" aria-hidden="true">// ${tagline}</p>`);
   idx = renderLinks(idx);
   write("index.html", idx);
 
   // site/index.html
   let sIdx = read("site/index.html");
   sIdx = sIdx
-    .replace(/<title>[^<]*<\/title>/, `<title>${domain}</title>`)
-    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${domain} — work and projects, opened in an editor.">`)
-    .replace(/(<a class="brand"[^>]*>.*?<span>)[^<]*(<\/span><\/a>)/s, `$1${domain}$2`)
-    .replace(/<h1 class="sr-only">[^<]*<\/h1>/, `<h1 class="sr-only">${domain} — work and projects.</h1>`)
-    .replace(/<span class="bar-title">[^<]*<\/span>/, `<span class="bar-title">${barTitle}</span>`);
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${domain}</title>`)
+    .replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${domain} — work and projects, opened in an editor.">`)
+    .replace(/(<a class="brand"[^>]*>.*?<span>)[^<]*(<\/span><\/a>)/s, (_, before, after) => before + domain + after)
+    .replace(/<h1 class="sr-only">[^<]*<\/h1>/, () => `<h1 class="sr-only">${domain} — work and projects.</h1>`)
+    .replace(/<span class="bar-title">[^<]*<\/span>/, () => `<span class="bar-title">${barTitle}</span>`);
   sIdx = renderLinks(sIdx);
   write("site/index.html", sIdx);
 
   // glimpse.js
   let glimpse = read("glimpse.js");
-  glimpse = glimpse.replace(/const NOTE_TEXT = "[^"]*";/, `const NOTE_TEXT = "// ${ID.tagline.replace(/"/g, '\\"')}";`);
+  glimpse = glimpse.replace(/^const NOTE_TEXT = .*;$/m, () => `const NOTE_TEXT = ${JSON.stringify("// " + ID.tagline)};`);
   write("glimpse.js", glimpse);
 
   // site/terminal.js
   let term = read("site/terminal.js");
-  term = term
-    .replace(/return \[\["[^"]*", "t-user"\], \["@dev", "t-host"\]/, `return [[${JSON.stringify(ID.terminalUser || "dev")}, "t-user"], ["@dev", "t-host"]`)
-    .replace(/item\.owner !== "[^"]*"/, `item.owner !== ${JSON.stringify(OWNER)}`);
+  term = term.replace(/return \[\["(?:\\.|[^"\\])*", "t-user"\], \["@dev", "t-host"\]/, () =>
+    `return [[${JSON.stringify(ID.terminalUser || "dev")}, "t-user"], ["@dev", "t-host"]`);
   write("site/terminal.js", term);
 
   // site/editor.js
   const prefix = ID.storagePrefix || "portfolio";
   let ed = read("site/editor.js");
   ed = ed
-    .replace(/const WORM_KEY = "[^"]*";/, `const WORM_KEY = "${prefix}.worm";`);
+    .replace(/^const WORM_KEY = .*;$/m, () => `const WORM_KEY = ${JSON.stringify(prefix + ".worm")};`);
   write("site/editor.js", ed);
 }
 
+if (!/^[a-z0-9][a-z0-9-]{0,38}$/i.test(OWNER)) throw new Error("identity.github: invalid GitHub login");
+if (!Array.isArray(CONFIG.projects)) throw new Error("projects: expected an array");
+if (CONFIG.cv) {
+  assetPath(CONFIG.cv.file, "cv.file");
+  if (!/\.pdf$/i.test(CONFIG.cv.file)) throw new Error("cv.file: expected a PDF");
+}
+for (const item of CONFIG.work || []) {
+  if (item.icon) assetPath(item.icon, "work.icon");
+  checkLink(item.url, "work.url");
+}
 if (FETCH_GH) checkGhAuth();
 syncIdentity();
 
@@ -194,8 +216,15 @@ const ghRaw = (url) => execFileSync("gh", ["api", url, "-H", "Accept: applicatio
 const gql = (query) => gh("graphql", "-f", `query=${query}`).data;
 
 // ---------- 4. Projects ----------
+const projectIds = new Set(["about", "projects", "featured", "more", "work", "stack", "cv", "help"]);
 const projects = CONFIG.projects.map((p) => {
+  if (!p?.name?.trim()) throw new Error("projects: missing project name");
+  checkLink(p.url, p.name + ".url");
+  for (const link of p.links || []) checkLink(link.url, p.name + ".links");
   const id = slug(p.name);
+  if (!id || projectIds.has(id)) throw new Error("Duplicate, empty or reserved project id: " + id);
+  projectIds.add(id);
+  for (const shot of p.shots || []) assetPath(shot, p.name + ".shots");
   const folder = p.path ?? (p.more ? "more" : "featured");
   const parts = typeof folder === "string" ? folder.split("/") : [];
   if (!["featured", "more"].includes(parts[0]) ||
@@ -244,7 +273,7 @@ const projects = CONFIG.projects.map((p) => {
 
 // ---------- 5. GitHub Stats, Wall, and Recent Commits ----------
 if (FETCH_GH) {
-  const owned = gh("--paginate", "--slurp", `users/${OWNER}/repos?per_page=100&type=owner`).flat().filter((r) => !r.fork);
+  const owned = gh("--paginate", "--slurp", `users/${OWNER}/repos?per_page=100&type=owner`).flat().filter((r) => r.private === false && !r.fork);
   const LEVEL = { NONE: 0, FIRST_QUARTILE: 1, SECOND_QUARTILE: 2, THIRD_QUARTILE: 3, FOURTH_QUARTILE: 4 };
   const cal = gql(`{user(login:"${OWNER}"){contributionsCollection(from:"${YEAR}-01-01T00:00:00Z",to:"${iso}"){contributionCalendar{totalContributions weeks{contributionDays{date contributionCount contributionLevel}}}}}}`).user;
   const days = cal.contributionsCollection.contributionCalendar.weeks.flatMap((w) => w.contributionDays).filter((d) => d.date <= TODAY).map((d) => ({ date: d.date, count: d.contributionCount, level: LEVEL[d.contributionLevel] ?? 0 }));
@@ -264,12 +293,10 @@ if (FETCH_GH) {
     for (const entry of configuredWall) {
       const repoInfo = ghTry(`repos/${entry.repo}`);
       if (!repoInfo) {
-        console.warn(`Warning: could not read wall repository ${entry.repo}; keeping its previous entry.`);
-        const old = previousWall.files?.find((file) => (file.repo === entry.repo || file.repo === entry.repo.split("/").at(-1)) && file.path === entry.path);
-        if (old) files.push(old);
+        console.warn(`Warning: skipping ${entry.repo}; public visibility could not be verified.`);
         continue;
       }
-      if (repoInfo.private) {
+      if (repoInfo.private !== false) {
         console.warn(`Warning: skipping private wall repository ${entry.repo}.`);
         continue;
       }
@@ -334,7 +361,14 @@ if (FETCH_GH) {
           });
       } catch {
         console.warn(`Warning: could not fetch recent commits for ${login}; keeping its previous entries.`);
-        commits = previous?.commits || [];
+        const visibility = new Map();
+        commits = (previous?.commits || []).filter(commit => {
+          if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/commit\/[a-f0-9]+$/i.test(commit.url)) return false;
+          const repo = new URL(commit.url).pathname.split("/").slice(1, 3).join("/");
+          if (excludeRepos.has(commit.repo) || excludeRepos.has(repo)) return false;
+          if (!visibility.has(repo)) visibility.set(repo, ghTry("repos/" + repo)?.private === false);
+          return visibility.get(repo);
+        }).slice(0, count);
       }
       accounts.push({ login, label, commits });
     }
@@ -405,8 +439,7 @@ write("site/content.json", {
   cv: CONFIG.cv || null,
   links: CONFIG.links || [],
 });
-if (FETCH_GH) {
-  if (DRY_RUN) {
+if (FETCH_GH && DRY_RUN) {
     const summary = pendingWrites.get("__fetchSummary");
     console.log(`repo count: ${summary.oldRepos} -> ${summary.newRepos}`);
     console.log(`contributions total: ${summary.oldTotal} -> ${summary.newTotal}`);
@@ -416,13 +449,12 @@ if (FETCH_GH) {
       console.log(`commits ${account.login} (${account.label}): ${account.count}`);
       for (const message of account.messages) console.log(`  ${message}`);
     }
-  } else {
+} else if (!DRY_RUN) {
     for (const [file, output] of pendingWrites) {
       if (file.startsWith("__")) continue;
       fs.mkdirSync(path.dirname(path.join(ROOT, file)), { recursive: true });
       fs.writeFileSync(path.join(ROOT, file), output);
       console.log("wrote", file);
     }
-  }
 }
 console.log(`done (${FETCH_GH ? "online" : "offline"}): ${projects.length} projects`);

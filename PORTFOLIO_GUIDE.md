@@ -61,7 +61,7 @@ Use objects when adding an icon:
    { "name": "Docker", "icon": { "slug": "docker", "path": "..." } }
    ```
 
-   The stack UI renders this path as a monochrome icon using the current theme. Simple Icons is the main source for brand marks: search [simpleicons.org](https://simpleicons.org/), open the icon, and use its slug and SVG path. The path data is stored locally in the config; the page does not download icons at runtime. For a general-purpose symbol rather than a brand logo, another SVG source such as Lucide can be used; its outline icons need the `"outline": true` flag so they render as strokes.
+   The stack UI renders this path as a monochrome icon using the current theme. Simple Icons is the main source for brand marks: search [simpleicons.org](https://simpleicons.org/), open the icon, and use its slug and SVG path. If a brand is missing there, a monochrome Devicon path is another option; C# currently uses Devicon's `csharp-plain` path. Set `box` to the icon's source viewBox size when it is not 24 (C# uses 128). The path data is stored locally in the config; the page does not download icons at runtime. For a general-purpose symbol rather than a brand logo, another SVG source such as Lucide can be used; its outline icons need the `"outline": true` flag so they render as strokes.
 4. If there is no suitable icon, leave the item as a string. The UI displays a small box with the item's first letter instead.
 5. Run the offline build. It regenerates `site/stack.json`; reload the portfolio and open `stack.md` to check the result.
 

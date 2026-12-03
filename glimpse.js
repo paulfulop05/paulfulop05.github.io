@@ -1,3 +1,4 @@
+import { externalLink } from "./intros/shared/urls.js";
 import { prefersStill, rng } from "/intros/shared/common.js";
 
 export function createCodeWall(container, options = {}) {
@@ -902,7 +903,7 @@ function listSources() {
   const list = document.createElement("ul");
   for (const file of visit.files) {
     const { repo, path, url } = file;
-    if (!url || seen.has(url)) continue;
+    if (!externalLink(url) || seen.has(url)) continue;
     seen.add(url);
     const item = document.createElement("li");
     const link = document.createElement("a");
@@ -1447,7 +1448,7 @@ function retypeTarget(slot, start, end) {
   return { chars: cells.map(([ch]) => ch), tints: cells.map(([, , tint]) => tint), alphas: cells.map(([, alpha]) => alpha) };
 }
 
-function editedMarker(r, alphas, start) {
+function editedMarker(r, alphas) {
   return (row, col, n) => ghost.edited.set(row * wall.cols + col, alphas[n] ?? KIND_ALPHA.ident);
 }
 
@@ -1467,7 +1468,7 @@ async function ghostRewrite(token) {
   await sleep(vanishSpan(r, start, end, VANISH) + beat(300, 700));
   if (!alive() || !(await blinkAt(caret, r, start, 1, alive))) return;
   setMode("INSERT");
-  if (!(await typeInto(caret, r, start, original.chars, { alpha: EDIT_ALPHA, glow: true, alive, tints: original.tints, onPut: editedMarker(r, original.alphas, start) }))) return;
+  if (!(await typeInto(caret, r, start, original.chars, { alpha: EDIT_ALPHA, glow: true, alive, tints: original.tints, onPut: editedMarker(r, original.alphas) }))) return;
   pressKey("Escape");
   setMode("NORMAL");
   editor.row = rowOf(slot.pane, r);
@@ -1844,7 +1845,7 @@ function eyeGlyphs(g, t, scroll, cols, rows) {
 }
 
 function drawEye(g, t, now) {
-  const p = (t.pupil = pupilOf(t));
+  t.pupil = pupilOf(t);
   const x0 = t.cx - t.w / 2;
   const y0 = t.cy - t.h / 2;
   const cols = Math.ceil(t.w / EYE_GLYPH_W);
@@ -2179,7 +2180,7 @@ function handPose(hand, code) {
 }
 
 function keyboardExtent() {
-  const { keys, homeRow } = keyboard;
+  const { keys } = keyboard;
   const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   const add = (x0, y0, x1, y1) => {
     box.x0 = Math.min(box.x0, x0);
@@ -3019,7 +3020,7 @@ function objectRegion(line) {
   return null;
 }
 
-function objectClear({ r0, c0, w, h }) {
+function objectClear({ r0, h }) {
   if ((message?.rows || []).some((row) => {
     const said = screenRow(row);
     return said >= r0 && said < r0 + h;

@@ -67,7 +67,7 @@ function pointAt(plan, pos) {
 
 export function createWorm({ buffer, status, colors, pointer, touchedAt, seed, den = null, sleeping = false }) {
   const size = { cw: 7.2, ch: 13 };
-  const holeMarks = typeof Highlight === "function" && globalThis.CSS?.highlights ? new Highlight() : null;
+  const holeMarks = typeof Highlight === "function" && globalThis.CSS?.highlights ? new globalThis.Highlight() : null;
   if (holeMarks) CSS.highlights.set("worm-eaten", holeMarks);
   let eatenIn = new WeakMap();
   let frame = null;

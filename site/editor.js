@@ -1,3 +1,5 @@
+import { make } from "./dom.js";
+import { externalLink, localMedia } from "../intros/shared/urls.js";
 import { createWatch } from "./watch.js";
 import { createBar } from "./bar.js";
 import { projectTree, sidebarNode } from "./project-tree.js";
@@ -10,12 +12,6 @@ import { attachProfileHover } from "./profile-hover.js";
 import { createCodeWall } from "../glimpse.js";
 
 const $ = (selector) => document.querySelector(selector);
-const make = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
 const key = (value) => String(value).toLowerCase().replace(/[^a-z0-9]/g, "");
 const fmt = (value) => Math.round(value).toLocaleString("en-US").replace(/,/g, "'");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -47,11 +43,10 @@ const loadCommits = () => {
   }
   return commitsPromise;
 };
-const [content, snapshot, stack, wallData] = await Promise.all([
+const [content, snapshot, stack] = await Promise.all([
   load("content.json"),
   load("/github-snapshot.json"),
   load("stack.json").catch(() => null),
-  load("../wall.json"),
 ]);
 await document.fonts.load('10px "Plex Mono"');
 const days = snapshot.contributions.days;
@@ -76,11 +71,6 @@ const stackGrid = (names = []) => {
   };
 };
 
-const fileLabel = (image, index) => {
-  const base = image.source.split("/").pop().split("?")[0];
-  if (!/^[0-9a-f-]{24,}(\.[a-z]+)?$/i.test(base)) return base;
-  return image.alt && image.alt.length <= 40 ? image.alt : `image ${index + 1}`;
-};
 const WORM_KEY = "paulfulop.worm";
 let openEntry = null;
 let booted = false;
@@ -90,7 +80,6 @@ let clearTimer = 0;
 let command = null;
 let watch = null;
 let tree = null;
-let hero = null;
 let typingBar = false;
 let typingTerm = false;
 
@@ -194,7 +183,6 @@ function say(text) {
 const pad = (label) => label.padEnd(9);
 const num = (value) => fmt(value ?? 0).padStart(6);
 const fact = (label, value, extra = []) => ({ segments: [[pad(label), "t-key"], [num(value), "md-num"], ...extra] });
-const month = (iso) => iso.slice(0, 7);
 
 function paragraphs(text) {
   return String(text || "")
@@ -228,10 +216,11 @@ function linkLine(label, href) {
 }
 
 function projectSpec(project, parent) {
-  const known = (value) => value !== null && value !== undefined;
   const wallFiles = project.code || [];
   const hasWall = wallFiles.length > 0;
-  const hasShots = Boolean(project.images?.length);
+  const shots = (project.images || []).filter(shot =>
+    localMedia(shot.file) && (!shot.video || localMedia(shot.video)) && (!shot.captions || localMedia(shot.captions)));
+  const hasShots = shots.length > 0;
   const mountWall = hasWall
     ? () => {
         const stacked = matchMedia("(max-width: 1359px)");
@@ -296,7 +285,7 @@ function projectSpec(project, parent) {
   return {
     cwd: `~/site/projects/${parent}/${project.repo}`,
     branch: project.branch || "main",
-    shots: project.images || [],
+    shots,
     blocks: [
       {
         cmd: `fetch ${project.repo}`,
@@ -329,7 +318,8 @@ const commitCells = (commit) => ({
 
 function recentCommitBlocks(data) {
   return (data?.accounts || [])
-    .filter((account) => account.commits?.length)
+    .map(account => ({ ...account, commits: (account.commits || []).filter(commit => externalLink(commit.url)) }))
+    .filter(account => account.commits.length)
     .map((account) => ({
       cmd: `git log --oneline -n ${account.commits.length} --author=${account.login}`,
       rowsTag: "section",
@@ -460,7 +450,7 @@ function workSpec() {
       header.append(make("span", "work-title", item.title || ""));
       const meta = make("span", "work-meta");
       const org = make("a", "t-org", `@${item.org || "—"}`);
-      org.href = item.url || "#";
+      if (!item.url || externalLink(item.url)) org.href = item.url || "#";
       org.setAttribute("aria-label", `Open ${item.org || "organization"} website`);
       if (item.url) {
         org.target = "_blank";
@@ -475,7 +465,8 @@ function workSpec() {
   const workIcon = (item, className) => {
     const image = make("img", className);
     const source = String(item.icon || "");
-    image.src = /^(?:[a-z]+:|\/)/i.test(source) ? source : `../${source.replace(/^\.\//, "")}`;
+    const src = localMedia(source, new URL("../", import.meta.url));
+    if (src) image.src = src;
     image.alt = "";
     image.setAttribute("aria-hidden", "true");
     image.loading = "lazy";
@@ -499,50 +490,6 @@ function workSpec() {
           gutter: item.when || "",
           gutterClass: "work-date",
           out: [
-            { segments: [[item.title || "", "t-role"]], className: item.icon ? "" : "t-job" },
-            {
-              segments: [
-                ["@", "t-org"],
-                " ",
-                item.url ? [item.org || "—", "t-org", item.url] : [item.org || "—", "t-org"],
-                ["  ·  " + (item.when || ""), "t-when"],
-                ...(item.where ? [["  ·  " + item.where, "t-dim"]] : []),
-              ],
-            },
-            ...paragraphs(item.desc).map((part) => ({ segments: [part], className: "t-prose" })),
-          ],
-          out: [
-            {
-              segments: [
-                [item.when || "", "work-date"],
-                " Â· ",
-                [item.title || "", "work-title"],
-                " Â· ",
-                item.url ? [`@${item.org || "â€”"}`, "t-org", item.url, `Open ${item.org || "organization"} website`] : [`@${item.org || "â€”"}`, "t-org"],
-                ...(item.where ? [" Â· ", [item.where, "work-where"]] : []),
-              ],
-            },
-            ...paragraphs(item.desc).map((part) => ({ segments: [part], className: "t-prose work-description" })),
-          ],
-          out: [{
-            segments: [
-              [item.when || "", "work-date"],
-              " ",
-              [item.title || "", "work-title"],
-              " ",
-              item.url ? [`@${item.org || "—"}`, "t-org", item.url, `Open ${item.org || "organization"} website`] : [`@${item.org || "—"}`, "t-org"],
-              ...(item.where ? [" " + String.fromCharCode(183) + " ", [item.where, "work-where"]] : []),
-            ],
-          }, ...paragraphs(item.desc).map((part) => ({ segments: [part], className: "t-prose work-description" }))],
-          out: [{
-            segments: [
-              [item.title || "", "work-title"],
-              " ",
-              item.url ? [`@${item.org || "—"}`, "t-org", item.url, `Open ${item.org || "organization"} website`] : [`@${item.org || "—"}`, "t-org"],
-              ...(item.where ? [" " + String.fromCharCode(183) + " ", [item.where, "work-where"]] : []),
-            ],
-          }, ...paragraphs(item.desc).map((part) => ({ segments: [part], className: "t-prose work-description" }))],
-          out: [
             { segments: [workHeader(item)], className: "work-text" },
             ...paragraphs(item.desc).map((part) => ({ segments: [part], className: "work-description" })),
           ],
@@ -562,29 +509,8 @@ function workSpec() {
   };
 }
 
-/*
-  const achievements = content.achievements || [];
-  return {
-    cwd: "~/site/achievements",
-    branch: null,
-    blocks: [
-      { cmd: "cat achievements.json", out: [fact("entries", achievements.length)] },
-      {
-        cmd: "git log --format='%ad  %s' achievements/",
-        rows: achievements.map((item) => ({
-          out: [
-            { segments: [[item.date || "", "t-when"]] },
-            { segments: [[item.title || "", "t-role"]] },
-            ...paragraphs(item.description).map((part) => ({ segments: [part], className: "t-prose" })),
-          ],
-        })),
-      },
-    ],
-  };
-}
-
-*/ function cvSpec() {
-  const file = new URL(`../${content.cv.file}`, import.meta.url).href;
+function cvSpec() {
+  const file = localMedia(content.cv?.file, new URL("../", import.meta.url));
   return {
     cwd: "~/site/cv.pdf",
     branch: null,
@@ -592,6 +518,7 @@ function workSpec() {
       {
         cmd: "open cv.pdf",
         mount(host) {
+          if (!file || !new URL(file).pathname.toLowerCase().endsWith(".pdf")) return;
           host.classList.add("cv-preview");
           const frame = make("iframe", "cv-preview-frame");
           frame.src = file;
@@ -659,7 +586,6 @@ function barView(entry) {
   if (entry.kind === "folder") return [[entry.label.toUpperCase(), String(entry.children.length)]];
   if (entry.kind === "project") {
     const p = entry.data;
-    const shown = (value) => (value === null || value === undefined ? "—" : fmt(value));
     return [["PROJECT", p.repo]];
   }
   if (entry.kind === "work") {
@@ -736,7 +662,6 @@ function open(entry) {
   if (entry === openEntry) return;
   if (cleanup) cleanup();
   cleanup = null;
-  hero = null;
   openEntry = entry;
   paintBreadcrumb(entry);
   history.replaceState(null, "", `#${encodeURIComponent(entry.id)}`);
@@ -759,11 +684,8 @@ function open(entry) {
     cleanup = () => terminal.destroy();
   } else if (entry.kind === "about") {
     winbar.textContent = "fish — ~/site";
-    hero = terminal.show(aboutSpec());
-    cleanup = () => {
-      terminal.destroy();
-      hero = null;
-    };
+    terminal.show(aboutSpec());
+    cleanup = () => terminal.destroy();
   } else if (entry.kind === "stack") {
     winbar.textContent = "fish — ~/site/stack";
     terminal.show(stackSpec());
@@ -772,11 +694,7 @@ function open(entry) {
     winbar.textContent = "fish — ~/site/work";
     terminal.show(workSpec());
     cleanup = () => terminal.destroy();
-  /* } else if (entry.kind === "achievements") {
-    winbar.textContent = "fish — ~/site/achievements";
-    terminal.show(null);
-    cleanup = () => terminal.destroy();
-  */ } else if (entry.kind === "cv") {
+  } else if (entry.kind === "cv") {
     winbar.textContent = "fish — ~/site/cv.pdf";
     terminal.show(cvSpec());
     cleanup = () => terminal.destroy();
@@ -838,11 +756,6 @@ function goTo(entry) {
   if (narrow.matches) closeDrawer();
 }
 
-/*
-  if (found.length > 1) return say(`E185: ${found.slice(0, 4).join(" · ")}${found.length > 4 ? " …" : ""}`);
-}
-
-} */
 
 function run(text) {
   const [name, ...rest] = text.trim().split(/\s+/);
@@ -917,7 +830,7 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   const target = event.target instanceof Element ? event.target : null;
-  if (target?.closest(".rack") || (target?.closest(".frame.is-xray") && ["Escape", "Enter", " "].includes(event.key))) return;
+  if (target?.closest(".frame.is-xray") && ["Escape", "Enter", " "].includes(event.key)) return;
   if (event.key === ":") {
     event.preventDefault();
     startCommand();
@@ -931,7 +844,7 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   if (inBuffer) {
-    const scroller = buffer.querySelector(".arc") || buffer;
+    const scroller = buffer;
     const lines = { j: 13, ArrowDown: 13, k: -13, ArrowUp: -13, d: scroller.clientHeight / 2, u: -scroller.clientHeight / 2 };
     if (event.key in lines) {
       event.preventDefault();
@@ -967,8 +880,17 @@ document.addEventListener("keydown", (event) => {
   } else if (event.key === "Escape") closeDrawer();
 });
 
+function hashEntry() {
+  try {
+    const id = decodeURIComponent(location.hash.slice(1));
+    return entries.find(entry => entry.id === id);
+  } catch {
+    return null;
+  }
+}
+
 window.addEventListener("hashchange", () => {
-  const entry = entries.find((item) => item.id === decodeURIComponent(location.hash.slice(1)));
+  const entry = hashEntry();
   if (entry && entry !== openEntry) goTo(entry);
 });
 
@@ -982,7 +904,7 @@ const den = $(".den");
 let wormOn = false;
 try {
   wormOn = localStorage.getItem(WORM_KEY) === "on";
-} catch {}
+} catch { /* Storage is optional. */ }
 const paintDen = () => {
   den.setAttribute("aria-pressed", String(wormOn));
   den.dataset.tip = wormOn ? "switch the worm off" : "wake the worm";
@@ -995,10 +917,10 @@ den.addEventListener("click", () => {
   try {
     if (wormOn) localStorage.setItem(WORM_KEY, "on");
     else localStorage.removeItem(WORM_KEY);
-  } catch {}
+  } catch { /* Storage is optional. */ }
 });
 watch = createWatch({ layer: $(".overlay"), deskHost: $(".desk"), eyeHost: $(".eye-host"), buffer, status: barHost, onState: (state) => bar.setState(state), den, wormOn });
-const initialEntry = entries.find((entry) => entry.id === decodeURIComponent(location.hash.slice(1))) || entries[0];
+const initialEntry = hashEntry() || entries[0];
 tree = createTree(treeHost, {
   nodes: treeNodes,
   initial: initialEntry,

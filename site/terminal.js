@@ -1,3 +1,5 @@
+import { make } from "./dom.js";
+import { externalLink } from "../intros/shared/urls.js";
 import { attachXray } from "./xray.js";
 import { zoomButton } from "./lightbox.js";
 
@@ -47,12 +49,6 @@ function loadFilm(url, onProgress) {
 }
 const between = (a, b) => a + Math.random() * (b - a);
 
-function make(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -79,19 +75,12 @@ function fill(parent, segments) {
       parent.append(segment.node());
       continue;
     }
-    if (segment.mark) {
-      const mark = make("span", `t-mark t-mark-${segment.mark}`);
-      mark.setAttribute("role", "img");
-      mark.setAttribute("aria-label", segment.label || segment.mark);
-      parent.append(mark);
-      continue;
-    }
     if (!Array.isArray(segment)) {
       parent.append(glyph(segment.icon, segment.letter));
       continue;
     }
     const [text, className, href, ariaLabel] = segment;
-    if (href) {
+    if (href && (href.startsWith("#") || externalLink(href))) {
       const link = make("a", `md-link${className ? ` ${className}` : ""}`, text);
       link.href = href;
       if (ariaLabel) link.setAttribute("aria-label", ariaLabel);
@@ -112,7 +101,7 @@ function row(segments, className = "") {
   return line;
 }
 
-export function prompt(cwd, branch) {
+function prompt(cwd, branch) {
   return [["paul", "t-user"], ["@dev", "t-host"], " ", [cwd, "t-path"], ...(branch ? [" ", [`(${branch})`, "t-git"]] : [])];
 }
 
@@ -739,77 +728,6 @@ export function createTerminal(buffer, options) {
       if (mine !== token) return;
       if (!finalStepGrouped) appendIdle(root, true);
 
-      /* for (const block of spec.blocks) {
-        if (mine !== token) return;
-        let blockParent = activeParent;
-        if (block.group) {
-          let group = groups.get(block.group);
-          if (!group) {
-            group = make("div", block.groupClass || block.group);
-            (spec.pageRoot || buffer).append(group);
-            groups.set(block.group, group);
-          }
-          const paneKey = `${block.group}:${block.paneKey || block.paneClass || "pane"}`;
-          blockParent = panes.get(paneKey);
-          if (!blockParent) {
-            blockParent = make("section", block.paneClass || "about-pane");
-            group.append(blockParent);
-            panes.set(paneKey, blockParent);
-          }
-          activeParent = blockParent;
-        }
-        blockParent.append(row(prompt(spec.cwd, spec.branch), "t-prompt-row"));
-        const cmd = make("span", "t-cmd");
-        const line = row([["› ", "t-caret"]]);
-        line.firstChild.append(cmd);
-        blockParent.append(line);
-        if (instant) cmd.textContent = block.cmd;
-        else {
-          await sleep(PACE.gap);
-          if (!(await type(cmd, block.cmd, mine))) return;
-          await sleep(PACE.enter);
-          if (mine !== token) return;
-          options.watch?.pressKey("Enter");
-        }
-        if (block.link) {
-          cmd.replaceChildren(block.cmd.slice(0, block.cmd.length - block.link.text.length));
-          fill(cmd, [[block.link.text, "", block.link.href]]);
-        }
-        if (block.rows) {
-          const rowParent = block.rowsTag ? make(block.rowsTag, block.rowsClass || "") : blockParent;
-          if (block.rowsTag) {
-            if (block.rowsLabel) rowParent.setAttribute("aria-label", block.rowsLabel);
-            blockParent.append(rowParent);
-          }
-          for (const [k, entry] of block.rows.entries()) {
-            const classes = { ...entry, outputParent: rowParent };
-            if (block.stagger) classes.stagger = reduced.matches ? 0 : k * 70;
-            if (!(await appendOutput(entry.out, entry.side, classes))) return;
-          }
-        } else if (!(await appendOutput(block.out, block.side, { ...block, outputParent: blockParent }))) {
-          return;
-        }
-        if (block.mountPane && mine === token) mounts.push(block.mountPane(blockParent));
-        if (block.mount && mine === token) {
-          const host = make("div", "t-mount");
-          blockParent.append(host);
-          mounts.push(block.mount(host));
-        }
-        if (block.calendar && mine === token) {
-          const cal = buildCalendar(block.calendar);
-          blockParent.append(cal.code, cal.block);
-          if (!(await calendar(cal, mine, instant))) return;
-        }
-        if (block.viewer && !block.side && !block.viewerInCopy && mine === token) {
-          blockParent.append(viewer.figure);
-          showShot(0);
-          restart(false);
-        }
-      }
-      if (mine !== token) return;
-      const idle = row(prompt(spec.cwd, spec.branch), "t-prompt-row");
-      const cursor = row([["› ", "t-caret"], ["", "t-cursor"]], "t-idle");
-      */
     } finally {
       if (mine === token) onTyping?.(false);
     }

@@ -1,9 +1,4 @@
-const make = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
+import { make } from "./dom.js";
 
 const icon = (className) => {
   const node = make("span", `tree-icon tree-${className}-icon`);
@@ -43,7 +38,7 @@ export function createTree(host, { nodes, initial, onSelect }) {
         item.setAttribute("role", "treeitem");
         const last = index === branch.length - 1;
         const appendGuides = (button) => {
-          for (const _ of ancestors) {
+          for (let depth = 0; depth < ancestors.length; depth++) {
             const indent = make("span", "tree-depth-cell");
             indent.setAttribute("aria-hidden", "true");
             button.append(indent);

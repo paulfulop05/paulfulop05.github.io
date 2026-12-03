@@ -1,3 +1,4 @@
+import { make } from "./dom.js";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const narrow = matchMedia("(max-width: 700px)");
 const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
@@ -7,12 +8,6 @@ const PLAY = "M6 3 17 10 6 17Z";
 const CORNERS = "M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9";
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-function make(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function icon(d, viewBox) {
   const svg = document.createElementNS(SVG, "svg");

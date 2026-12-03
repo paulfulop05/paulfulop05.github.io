@@ -1,7 +1,7 @@
 import { createWatch } from "./watch.js";
 import { createBar } from "./bar.js";
 import { createTree } from "./tree.js";
-import { createTerminal } from "./terminal.js";
+import { createTerminal, glyph } from "./terminal.js";
 import { createBlueprint } from "./blueprint.js";
 import { createTips } from "./tip.js";
 import { createLightbox } from "./lightbox.js";
@@ -37,6 +37,15 @@ const load = (url) =>
     if (!response.ok) throw new Error(`${url}: ${response.status}`);
     return response.json();
   });
+let commitsPromise;
+const loadCommits = () => {
+  if (!commitsPromise) {
+    commitsPromise = fetch("commits.json", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .catch(() => null);
+  }
+  return commitsPromise;
+};
 const [content, snapshot, stack, wallData] = await Promise.all([
   load("content.json"),
   load("/github-snapshot.json"),
@@ -49,12 +58,22 @@ const stackIcons = new Map();
 for (const item of [...(stack?.languages || []), ...(stack?.frameworks || []), ...(stack?.tools || []), ...(stack?.ai || []), ...(stack?.site || [])]) {
   if (item.icon) stackIcons.set(item.name, item.icon);
 }
-const stackSegments = (names) => names.flatMap((name, index) => [
-  ...(index ? ["  "] : [" "]),
-  { icon: stackIcons.get(name), letter: name },
-  " ",
-  name,
-]);
+const stackGrid = (names = []) => {
+  if (!names.length) return null;
+  const rows = names.length <= 6 ? Math.min(names.length, 2) : 3;
+  return {
+    node() {
+      const grid = make("span", "t-stack-grid");
+      grid.style.setProperty("--stack-rows", String(rows));
+      for (const name of names) {
+        const item = make("span", "t-stack-item");
+        item.append(glyph(stackIcons.get(name), name), make("span", "t-stack-name", name));
+        grid.append(item);
+      }
+      return grid;
+    },
+  };
+};
 
 const fileLabel = (image, index) => {
   const base = image.source.split("/").pop().split("?")[0];
@@ -96,7 +115,6 @@ const entries = [
   { id: "help", label: "help", kind: "help" },
   ...projectEntries.filter((entry) => !entry.parent),
   { id: "work", label: "work/", kind: "work", tile: "work" },
-  { id: "achievements", label: "achievements", kind: "achievements" },
   { id: "cv", label: "cv.pdf", kind: "cv" },
   ...(childrenOf("more").length ? [{ id: "more", label: "more/", kind: "more" }] : []),
   ...(stack ? [{ id: "stack", label: "stack/", kind: "stack", tile: "stack" }] : []),
@@ -116,7 +134,6 @@ const treeNodes = [
     ],
   },
   { label: "work.md", entry: entryOf("work") },
-  { label: "achievements.md", entry: entryOf("achievements") },
   { label: "cv.pdf", entry: entryOf("cv") },
   ...(stack ? [{ label: "stack.md", entry: entryOf("stack") }] : []),
 ];
@@ -248,7 +265,7 @@ function bodyParagraphs(project) {
 
 function linkLine(label, href) {
   if (!href) return null;
-  return { segments: [[pad(label), "t-key"], [href.replace(/^https:\/\//, ""), "", href]] };
+  return { className: "project-link-row", segments: [[pad(label), "t-key"], [href.replace(/^https:\/\//, ""), "", href]] };
 }
 
 function projectSpec(project, parent) {
@@ -307,7 +324,7 @@ function projectSpec(project, parent) {
     ...prose,
     ...more,
     { segments: [" "] },
-    ...(project.stack?.length ? [{ segments: [[pad("stack"), "t-key"], ...stackSegments(project.stack)] }] : []),
+    ...(project.stack?.length ? [{ className: "t-stack-row", segments: [[pad("stack"), "t-key t-stack-label"], stackGrid(project.stack)] }] : []),
     linkLine("github", project.github),
     ...(project.url ? [linkLine("url", project.url)] : []),
   ].filter(Boolean);
@@ -327,6 +344,44 @@ function projectSpec(project, parent) {
   };
 }
 
+const commitCells = (commit) => ({
+  node() {
+    const cells = make("span", "commit-cells");
+    const sha = make("a", "md-link commit-sha", commit.sha7);
+    sha.href = commit.url;
+    sha.target = "_blank";
+    sha.rel = "noopener";
+    sha.setAttribute("aria-label", `Commit ${commit.sha7} in ${commit.repo}`);
+    cells.append(
+      sha,
+      make("span", "commit-date", commit.date),
+      make("span", "commit-message", commit.message),
+      make("span", "commit-repo", commit.repo),
+    );
+    return cells;
+  },
+});
+
+function recentCommitBlocks(data) {
+  return (data?.accounts || [])
+    .filter((account) => account.commits?.length)
+    .map((account) => ({
+      cmd: `git log --oneline -n ${account.commits.length} --author=${account.login}`,
+      rowsTag: "section",
+      rowsClass: "commit-list",
+      rowsLabel: `Recent commits: ${account.label}`,
+      rows: [
+        { out: [{ segments: [[`(${account.label})`, "commit-account-label"]] }] },
+        ...account.commits.map((commit) => ({
+          rowTag: "div",
+          layoutClass: "commit-row",
+          copyClass: "commit-copy",
+          out: [{ segments: [commitCells(commit)], className: "commit-details" }],
+        })),
+      ],
+    }));
+}
+
 function calendarBlock() {
   return { cmd: `node calendar.mjs ${snapshot.contributions.from.slice(0, 4)}`, calendar: { days, months: [], done: `// done · ${new Set(days.map((day) => day.date.slice(0, 7))).size} months · ${fmt(snapshot.contributions.total)} contributions` } };
 }
@@ -335,6 +390,18 @@ function aboutSpec() {
   return {
     cwd: "~/site",
     branch: null,
+    pageClass: "about-page",
+    heroLayoutClass: "about-top",
+    heroSideClass: "about-profile",
+    heroSide(host) {
+      const image = make("img", "t-ascii-art");
+      image.src = "../assets/profile.png";
+      image.alt = "ASCII-style portrait";
+      image.loading = "lazy";
+      image.decoding = "async";
+      host.append(image);
+      return attachProfileHover(host);
+    },
     hero: (host) =>
       createBlueprint(host, {
         points: snapshot.contributions.total,
@@ -344,25 +411,43 @@ function aboutSpec() {
     blocks: [
       {
         cmd: "whoami",
+        group: "about-lower",
+        groupClass: "about-lower",
+        paneKey: "bio",
+        paneClass: "about-bio-pane",
         out: about.bio.flatMap((line) => paragraphs(line).map((part) => ({ segments: [part], className: "t-prose" }))),
-        side(host) {
-          const image = make("img", "t-ascii-art");
-          image.src = "../assets/profile.png";
-          image.alt = "ASCII-style portrait";
-          image.loading = "lazy";
-          image.decoding = "async";
-          host.append(image);
-          return attachProfileHover(host);
-        },
+      },
+      {
+        cmd: "cat achievements.md",
+        group: "about-lower",
+        groupClass: "about-lower",
+        paneKey: "achievements",
+        paneClass: "about-achievements-pane",
+        rowsTag: "ol",
+        rowsClass: "achievements-list",
+        rowsLabel: "Achievements",
+        rows: (content.achievements || []).map((item) => ({
+          gutter: item.date || "",
+          rowTag: "li",
+          layoutClass: "achievement-row",
+          copyClass: "achievement-content",
+          out: [
+            { segments: [[item.title || "", "achievement-title"]] },
+            { segments: [item.description || ""], className: "achievement-description" },
+          ],
+        })),
       },
       {
         cmd: `fetch ${about.name}`,
+        group: "about-lower",
+        paneKey: "bio",
+        paneClass: "about-bio-pane",
         out: [
           fact("repos", snapshot.repositoryCount),
           fact("contribs", snapshot.contributions.total, [[`  ${snapshot.contributions.from} → ${snapshot.contributions.to}`, "t-dim"]]),
         ],
       },
-      { cmd: "ls links/", out: [{ segments: about.links.flatMap((link, k) => [...(k ? ["   "] : []), [link.name, "", link.url]]) }] },
+      { cmd: "ls links/", group: "about-lower", paneKey: "achievements", paneClass: "about-achievements-pane", out: [{ segments: about.links.flatMap((link, k) => [...(k ? ["   "] : []), [link.name, "", link.url]]) }] },
       ...(stack ? [] : [calendarBlock()]),
     ],
   };
@@ -384,6 +469,7 @@ function stackSpec() {
     cwd: "~/site/stack",
     branch: null,
     blocks: [
+      { cmd: "stack --description", out: [{ segments: ["languages, frameworks, tools, and core concepts I’ve used along the way"], className: "t-prose" }] },
       { cmd: "stack --languages", out: grid(groups.languages, 12) },
       { cmd: "stack --frameworks", out: grid(groups.frameworks, 12) },
       { cmd: "stack --tools", out: grid(groups.tools, 12) },
@@ -391,6 +477,7 @@ function stackSpec() {
       ...(stack.ai?.length ? [{ cmd: "stack --ai-tools", out: [...grid(stack.ai, 12), { segments: ["listed by the owner"], className: "t-dim" }] }] : []),
       { cmd: "stack --site", out: stack.site.map((tool) => ({ segments: [{ icon: tool.icon, letter: tool.name }, " ", [tool.name.padEnd(20)], [tool.via, "t-dim"]] })) },
       calendarBlock(),
+      { loadBlocks: async () => recentCommitBlocks(await loadCommits()) },
     ],
   };
 }
@@ -399,6 +486,24 @@ function stackSpec() {
 function workSpec() {
   const jobs = (content.work || []).filter((item) => item.kind !== "talk");
   const orgs = new Set(jobs.map((item) => item.org).filter(Boolean));
+  const workHeader = (item) => ({
+    node() {
+      const header = make("span", "work-header");
+      header.append(make("span", "work-title", item.title || ""));
+      const meta = make("span", "work-meta");
+      const org = make("a", "t-org", `@${item.org || "—"}`);
+      org.href = item.url || "#";
+      org.setAttribute("aria-label", `Open ${item.org || "organization"} website`);
+      if (item.url) {
+        org.target = "_blank";
+        org.rel = "noopener";
+      }
+      meta.append(org);
+      if (item.where) meta.append(" ", String.fromCharCode(183), " ", make("span", "work-where", item.where));
+      header.append(meta);
+      return header;
+    },
+  });
   const workIcon = (item, className) => {
     const image = make("img", className);
     const source = String(item.icon || "");
@@ -415,8 +520,16 @@ function workSpec() {
     blocks: [
       { cmd: "fetch work/", out: [fact("entries", jobs.length), fact("orgs", orgs.size)] },
       {
-        cmd: "git log --format='%ad  %s' work/",
+        cmd: "git log --graph --format='%ad  %s' work/",
+        rowsTag: "ol",
+        rowsClass: "work-list",
+        rowsLabel: "Work history",
+        stagger: true,
         rows: jobs.map((item) => ({
+          graph: "*",
+          rowTag: "li",
+          gutter: item.when || "",
+          gutterClass: "work-date",
           out: [
             { segments: [[item.title || "", "t-role"]], className: item.icon ? "" : "t-job" },
             {
@@ -430,15 +543,48 @@ function workSpec() {
             },
             ...paragraphs(item.desc).map((part) => ({ segments: [part], className: "t-prose" })),
           ],
-          layoutClass: item.icon ? "t-work-row has-work-icon" : "t-work-row",
-          copyClass: "t-work-copy",
+          out: [
+            {
+              segments: [
+                [item.when || "", "work-date"],
+                " Â· ",
+                [item.title || "", "work-title"],
+                " Â· ",
+                item.url ? [`@${item.org || "â€”"}`, "t-org", item.url, `Open ${item.org || "organization"} website`] : [`@${item.org || "â€”"}`, "t-org"],
+                ...(item.where ? [" Â· ", [item.where, "work-where"]] : []),
+              ],
+            },
+            ...paragraphs(item.desc).map((part) => ({ segments: [part], className: "t-prose work-description" })),
+          ],
+          out: [{
+            segments: [
+              [item.when || "", "work-date"],
+              " ",
+              [item.title || "", "work-title"],
+              " ",
+              item.url ? [`@${item.org || "—"}`, "t-org", item.url, `Open ${item.org || "organization"} website`] : [`@${item.org || "—"}`, "t-org"],
+              ...(item.where ? [" " + String.fromCharCode(183) + " ", [item.where, "work-where"]] : []),
+            ],
+          }, ...paragraphs(item.desc).map((part) => ({ segments: [part], className: "t-prose work-description" }))],
+          out: [{
+            segments: [
+              [item.title || "", "work-title"],
+              " ",
+              item.url ? [`@${item.org || "—"}`, "t-org", item.url, `Open ${item.org || "organization"} website`] : [`@${item.org || "—"}`, "t-org"],
+              ...(item.where ? [" " + String.fromCharCode(183) + " ", [item.where, "work-where"]] : []),
+            ],
+          }, ...paragraphs(item.desc).map((part) => ({ segments: [part], className: "t-prose work-description" }))],
+          out: [
+            { segments: [workHeader(item)], className: "work-text" },
+            ...paragraphs(item.desc).map((part) => ({ segments: [part], className: "work-description" })),
+          ],
+          layoutClass: `work-entry${item.icon ? " has-work-icon" : ""}`,
+          copyClass: "work-copy",
           ...(item.icon
             ? {
-                sideClass: "t-work-icon",
+                sideClass: "work-icon",
                 side(host) {
-                  const body = make("div", "t-work-icon-body");
-                  body.append(workIcon(item, "t-work-icon-image"));
-                  host.append(body);
+                  host.append(workIcon(item, "work-icon-image"));
                 },
               }
             : {}),
@@ -448,7 +594,7 @@ function workSpec() {
   };
 }
 
-function achievementsSpec() {
+/*
   const achievements = content.achievements || [];
   return {
     cwd: "~/site/achievements",
@@ -463,14 +609,13 @@ function achievementsSpec() {
             { segments: [[item.title || "", "t-role"]] },
             ...paragraphs(item.description).map((part) => ({ segments: [part], className: "t-prose" })),
           ],
-          layoutClass: "t-work-row",
         })),
       },
     ],
   };
 }
 
-function cvSpec() {
+*/ function cvSpec() {
   const file = new URL(`../${content.cv.file}`, import.meta.url).href;
   return {
     cwd: "~/site/cv.pdf",
@@ -554,7 +699,6 @@ function textOf(entry) {
   if (entry.kind === "projects") return projectEntries.map((project) => project.label).join(" ");
   if (entry.kind === "featured") return projectEntries.filter((project) => !project.parent).map((project) => `${project.label} ${project.data.description || ""}`).join(" ");
   if (entry.kind === "work") return (content.work || []).map((item) => `${item.title} ${item.org || ""} ${item.desc || ""}`).join(" ");
-  if (entry.kind === "achievements") return (content.achievements || []).map((item) => `${item.date} ${item.title} ${item.description}`).join(" ");
   if (entry.kind === "cv") return "curriculum vitae CV resume PDF download";
   if (entry.kind === "more") return childrenOf("more").map((child) => `${child.data.repo} ${child.data.description || ""}`).join(" ");
   if (entry.kind === "help") return "Open pages with :<project_name> or :<file_name> without the extension. Navigate with j/k, arrows, h/l, Enter, and Tab.";
@@ -578,7 +722,6 @@ function barView(entry) {
     const years = roles.flatMap((item) => (item.when || "").match(/\d{4}/g) || []).map(Number);
     return [["ROLES", String(roles.length)], ["SINCE", years.length ? String(Math.min(...years)) : "—"], ["NOW", roles[0]?.org || "—"]];
   }
-  if (entry.kind === "achievements") return [["ACHIEVEMENTS", String((content.achievements || []).length)]];
   if (entry.kind === "cv") return [["DOCUMENT", "PDF"], ["DOWNLOAD", "AVAILABLE"]];
   if (entry.kind === "help") return [["COMMAND", ":help"], ["NAV", "j/k · arrows"]];
   if (entry.kind === "stack") {
@@ -682,15 +825,14 @@ function open(entry) {
     terminal.show(stackSpec());
     cleanup = () => terminal.destroy();
   } else if (entry.kind === "work") {
-    const orgs = (content.work || []).map((w) => w.org).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 4);
-    winbar.textContent = orgs.length ? `fish — ~/site/work · ${orgs.join(" · ")}` : "fish — ~/site/work";
+    winbar.textContent = "fish — ~/site/work";
     terminal.show(workSpec());
     cleanup = () => terminal.destroy();
-  } else if (entry.kind === "achievements") {
+  /* } else if (entry.kind === "achievements") {
     winbar.textContent = "fish — ~/site/achievements";
-    terminal.show(achievementsSpec());
+    terminal.show(null);
     cleanup = () => terminal.destroy();
-  } else if (entry.kind === "cv") {
+  */ } else if (entry.kind === "cv") {
     winbar.textContent = "fish — ~/site/cv.pdf";
     terminal.show(cvSpec());
     cleanup = () => terminal.destroy();

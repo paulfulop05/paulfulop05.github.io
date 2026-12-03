@@ -1,7 +1,7 @@
 // Bakes static JSON and syncs identity across the portfolio from portfolio.config.json.
 // Usage:
 //   node scripts/build-data.mjs                 # offline mode: applies portfolio.config.json using sample/existing GitHub stats
-//   node scripts/build-data.mjs --fetch-github  # online mode: also fetches live GitHub stats, calendar & code wall via `gh` CLI
+//   node scripts/build-data.mjs --fetch-github  # online mode: also fetches GitHub stats, calendar, code wall & recent commits via `gh` CLI
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -26,7 +26,7 @@ const checkGhAuth = () => {
   try {
     execFileSync("gh", ["auth", "status"], { encoding: "utf8", stdio: "pipe" });
   } catch {
-    throw new Error("GitHub fetch requires an authenticated gh CLI. Run `gh auth login` and try again.");
+    throw new Error("GitHub fetch requires the GitHub CLI (`gh`) to be installed and authenticated. Install it, run `gh auth login`, then try again.");
   }
 };
 const write = (file, value) => {
@@ -237,7 +237,7 @@ const projects = CONFIG.projects.map((p) => {
   };
 });
 
-// ---------- 5. GitHub Stats and Wall ----------
+// ---------- 5. GitHub Stats, Wall, and Recent Commits ----------
 if (FETCH_GH) {
   const owned = gh("--paginate", "--slurp", `users/${OWNER}/repos?per_page=100&type=owner`).flat().filter((r) => !r.fork);
   const LEVEL = { NONE: 0, FIRST_QUARTILE: 1, SECOND_QUARTILE: 2, THIRD_QUARTILE: 3, FOURTH_QUARTILE: 4 };
@@ -282,6 +282,64 @@ if (FETCH_GH) {
     write("wall.json", { files });
     write("wall.txt", files.flatMap((f) => f.lines).filter(Boolean).join("\n"));
     pendingWrites.set("__wallSummary", files.map((file) => `${file.repo}:${file.path} (${file.lines.length} lines)`));
+  }
+  if (CONFIG.commits) {
+    let previousCommits = { accounts: [] };
+    try {
+      previousCommits = readJson("site/commits.json");
+    } catch {
+      // Start without cached commits when the generated file does not exist yet.
+    }
+    const count = Math.max(0, Math.floor(CONFIG.commits.count ?? 8));
+    const excludeRepos = new Set((CONFIG.commits.excludeRepos || []).map(String));
+    const accounts = [];
+    for (const account of CONFIG.commits.accounts || []) {
+      const login = String(account.login || "").trim();
+      if (!login || login.includes("<")) continue;
+      const label = String(account.label || login);
+      const previous = previousCommits?.accounts?.find((item) => item.login === login);
+      let commits;
+      try {
+        const result = gh(
+          "-X", "GET", "search/commits",
+          "-f", `q=author:${login}`,
+          "-f", "sort=author-date",
+          "-f", "order=desc",
+          "-f", "per_page=50",
+        );
+        commits = (result.items || [])
+          .filter((item) => {
+            const repository = item.repository;
+            const message = String(item.commit?.message || "");
+            return repository?.private === false
+              && !excludeRepos.has(repository.name)
+              && !excludeRepos.has(repository.full_name)
+              && !message.startsWith("Merge ");
+          })
+          .slice(0, count)
+          .map((item) => {
+            const firstLine = String(item.commit?.message || "").split(/\r?\n/, 1)[0].trim();
+            return {
+              sha7: String(item.sha || "").slice(0, 7),
+              date: String(item.commit?.author?.date || item.commit?.committer?.date || "").slice(0, 10),
+              message: firstLine.slice(0, 72).trimEnd(),
+              repo: item.repository.name,
+              url: item.html_url,
+            };
+          });
+      } catch {
+        console.warn(`Warning: could not fetch recent commits for ${login}; keeping its previous entries.`);
+        commits = previous?.commits || [];
+      }
+      accounts.push({ login, label, commits });
+    }
+    write("site/commits.json", { fetchedAt: iso, accounts });
+    pendingWrites.set("__commitsSummary", accounts.map((account) => ({
+      login: account.login,
+      label: account.label,
+      count: account.commits.length,
+      messages: account.commits.slice(0, 3).map((commit) => commit.message),
+    })));
   }
   pendingWrites.set("__fetchSummary", {
     oldRepos: previousSnapshot.repositoryCount,
@@ -350,6 +408,10 @@ if (FETCH_GH) {
     console.log(`contributions total: ${summary.oldTotal} -> ${summary.newTotal}`);
     console.log(`days changed: ${summary.daysChanged}`);
     for (const line of pendingWrites.get("__wallSummary") || []) console.log(line);
+    for (const account of pendingWrites.get("__commitsSummary") || []) {
+      console.log(`commits ${account.login} (${account.label}): ${account.count}`);
+      for (const message of account.messages) console.log(`  ${message}`);
+    }
   } else {
     for (const [file, output] of pendingWrites) {
       if (file.startsWith("__")) continue;

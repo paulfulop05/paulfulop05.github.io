@@ -285,7 +285,7 @@ body {
 
 .winbar {
   margin: 0;
-  padding: var(--cell-h) calc(var(--eye-w) + 2 * var(--cell-w)) 0 calc(6 * var(--cell-w));
+  padding: calc(var(--cell-h) - 3px) calc(var(--eye-w) + 2 * var(--cell-w)) 0 calc(6 * var(--cell-w));
   overflow: hidden;
   color: var(--dim);
   white-space: nowrap;
@@ -754,20 +754,20 @@ a.md-link:hover {
 }
 
 .t-icon {
-  width: 12px;
-  height: 12px;
-  vertical-align: -2px;
+  width: 14px;
+  height: 14px;
+  vertical-align: -3px;
   fill: currentColor;
 }
 
 .t-glyph {
   display: inline-block;
   box-sizing: border-box;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   border: 1px solid currentColor;
-  font-size: 12px;
-  line-height: 12px;
+  font-size: 13px;
+  line-height: 13px;
   overflow: hidden;
   text-align: center;
   vertical-align: -2px;
@@ -1262,34 +1262,245 @@ a.md-link:hover {
   padding-bottom: 0;
 }
 
-.buffer[data-kind="about"] .t-side-layout {
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 30%);
-  gap: calc(4 * var(--cell-w));
-  margin-bottom: calc(2 * var(--cell-h));
+.about-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-width: 0;
 }
 
-.buffer[data-kind="about"] .t-side-image {
-  width: min(100%, 320px);
-  justify-self: end;
+.about-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(260px, 26%, 340px);
+  gap: 1rem;
+  align-items: stretch;
 }
 
-.buffer[data-kind="about"] .t-side-layout {
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
-  gap: calc(2 * var(--cell-w));
-  margin-bottom: 0;
+.about-top .wave {
+  height: 300px;
+  min-height: 280px;
+  margin: 0;
 }
 
-.buffer[data-kind="about"] .t-side-image {
-  width: min(100%, 280px);
+.about-profile {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: 100%;
+  height: 300px;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--dim) 42%, transparent);
+  background: color-mix(var(--bg));
 }
 
-.buffer[data-kind="about"] .t-side-layout + .t-prompt-row {
-  margin-top: 0;
+.about-profile .profile-viewport {
+  display: grid;
+  min-height: 0;
+  height: 100%;
+  place-items: center;
 }
 
-.buffer[data-kind="about"] .wave {
-  margin-left: calc(2 * var(--cell-w));
-  margin-bottom: 0;
+.about-profile .t-ascii-art {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  object-position: center;
+}
+
+.about-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 72ch) minmax(0, 1fr);
+  min-width: 0;
+}
+
+.about-bio-pane,
+.about-achievements-pane {
+  min-width: 0;
+  padding-block: 0.25rem;
+}
+
+.about-achievements-pane .achievements-list {
+  position: relative;
+  padding-top: 0.25rem;
+}
+
+.about-achievements-pane .achievements-list::before {
+  position: absolute;
+  top: 0;
+  bottom: 1.1rem;
+  left: calc(0.5rem + 11ch + 1rem);
+  width: 1px;
+  background: var(--dim);
+  content: "";
+  pointer-events: none;
+}
+
+.about-bio-pane {
+  padding-right: 2rem;
+}
+
+.about-achievements-pane {
+  padding-left: 1rem;
+  border-left: 1px solid color-mix(in srgb, var(--dim) 32%, transparent);
+}
+
+.about-bio-pane .t-prose .tx {
+  max-width: 72ch;
+}
+
+.achievements-list {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.achievements-list::before {
+  position: absolute;
+  top: 0;
+  bottom: 1.1rem;
+  left: calc(11ch + 1rem);
+  width: 1px;
+  background: var(--dim);
+  content: "";
+  pointer-events: none;
+}
+
+.achievement-row {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 1rem;
+  min-width: 0;
+  padding: 0 0 1.1rem;
+}
+
+.achievement-date {
+  min-width: 9ch;
+  color: var(--dim);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.achievement-content {
+  grid-column: 2;
+  min-width: 0;
+  padding-left: 1rem;
+}
+
+.achievement-content .ln {
+  min-width: 0;
+}
+
+.achievement-title {
+  color: var(--ink);
+}
+
+.achievement-description .tx {
+  max-width: 60ch;
+  color: var(--dim);
+  line-height: 1.65;
+}
+
+.t-stack-row {
+  margin-top: 0.75rem;
+}
+
+.t-stack-row .tx {
+  display: flex;
+  align-items: flex-start;
+  white-space: normal;
+}
+
+.t-stack-label {
+  flex: 0 0 9ch;
+}
+
+.t-stack-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--stack-rows), auto);
+  grid-auto-columns: max-content;
+  column-gap: 2.5ch;
+  row-gap: 0.15rem;
+  justify-content: start;
+  min-width: 0;
+}
+
+.t-stack-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 1ch;
+  white-space: nowrap;
+}
+
+.t-stack-name {
+  white-space: nowrap;
+}
+
+.commit-list {
+  min-width: 0;
+  margin: 0.25rem 0 0;
+}
+
+.commit-account-label {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.commit-row {
+  min-width: 0;
+  padding: 0.1rem 0.5rem;
+  transition: background-color 150ms ease;
+}
+
+.commit-row:hover,
+.commit-row:focus-within {
+  background: color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.commit-copy,
+.commit-details .tx {
+  min-width: 0;
+}
+
+.commit-details .tx {
+  white-space: normal;
+  overflow-wrap: normal;
+}
+
+.commit-cells {
+  display: grid;
+  grid-template-columns: 7ch 10ch minmax(0, 1fr) max-content;
+  align-items: baseline;
+  column-gap: 1.25rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.commit-sha,
+.commit-date,
+.commit-repo {
+  color: var(--dim);
+}
+
+.commit-sha {
+  text-decoration-color: color-mix(in srgb, var(--dim) 45%, transparent);
+}
+
+.commit-message {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-link-row {
+  margin-top: 0.65rem;
+}
+
+.project-link-row + .project-link-row {
+  margin-top: 0.3rem;
 }
 
 .t-side-layout {
@@ -1467,45 +1678,183 @@ a.md-link:hover {
   min-width: 0;
 }
 
-.t-work-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  column-gap: 1rem;
-  max-width: 60rem;
+.work-list,
+.achievements-list {
   margin: 0;
-  padding: 1.75rem 0;
-  border-bottom: 1px solid var(--dim);
+  padding: 0;
+  list-style: none;
 }
 
-.t-work-row.has-work-icon {
-  grid-template-columns: minmax(0, 1fr) 7rem;
+.work-list {
+  --work-icon-size: 3.5rem;
 }
 
-.t-work-copy {
+.work-entry,
+.achievement-row {
+  position: relative;
+  display: grid;
+  align-items: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem 0.5rem 1.5rem;
+  border: 0;
+  background: transparent;
+  transition: background-color 150ms ease, opacity 150ms ease;
+}
+
+.achievement-row {
+  padding: 0 0 1.1rem;
+}
+
+.work-entry {
+  grid-template-columns: 17ch 1.25rem var(--work-icon-size) minmax(0, 1fr);
+  grid-template-areas:
+    "date graph icon text"
+    ". graph . desc";
+  column-gap: 0.75rem;
+  align-items: center;
+  animation: work-entry-in 150ms ease both;
+  animation-delay: var(--row-delay, 0ms);
+}
+
+.work-entry.has-work-icon {
+  grid-template-columns: 17ch 1.25rem var(--work-icon-size) minmax(0, 1fr);
+}
+
+.work-copy,
+.achievement-content {
   min-width: 0;
 }
 
-.t-work-icon {
-  width: 7rem;
-  max-width: 100%;
+.work-copy {
+  display: contents;
 }
 
-.t-work-icon-body {
-  display: grid;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  place-items: center;
-  padding: 0.55rem;
+.work-entry:not(.has-work-icon) .work-copy {
+  display: contents;
+}
+
+.work-text {
+  grid-area: text;
+}
+
+.work-meta {
+  display: block;
+  color: var(--dim);
+  line-height: 1.4;
+}
+
+.work-title {
+  display: block;
+}
+
+.work-graph {
+  position: relative;
+  display: block;
+  grid-area: graph;
+  align-self: stretch;
+  color: var(--chrome);
+  font-size: 15px;
+  line-height: 1.1;
   box-sizing: border-box;
+  margin-block: -0.75rem -1.5rem;
+  padding-top: calc(var(--work-icon-size) / 2 - 0.55em);
+  text-align: center;
 }
 
-.t-work-icon-image {
+.work-entry:first-child .work-graph {
+  color: var(--accent);
+}
+
+.work-graph::before {
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  background: var(--chrome);
+  opacity: 0.9;
+  content: "";
+  transform: translateX(-50%);
+}
+
+.work-graph::before {
+  top: 0;
+  bottom: 0;
+}
+
+.work-entry:first-child .work-graph::before {
+  top: calc(var(--work-icon-size) / 2);
+}
+
+.work-entry:last-child .work-graph::before {
+  bottom: calc(100% - var(--work-icon-size) / 2);
+}
+
+.work-date,
+.work-where {
+  color: var(--dim);
+}
+
+.work-date {
+  grid-area: date;
+  align-self: start;
+  text-align: left;
+}
+
+.work-title {
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.work-entry .t-org {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.work-entry .t-org::after {
+  content: " ↗";
+}
+
+.work-entry .t-org:hover,
+.work-entry .t-org:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.work-entry .t-org:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.work-description {
+  grid-area: desc;
+}
+
+.work-description .tx {
+  max-width: 72ch;
+  line-height: 1.65;
+}
+
+.work-icon {
+  display: block;
+  grid-area: icon;
+  grid-row: 1;
+  width: var(--work-icon-size);
+  height: var(--work-icon-size);
+  overflow: hidden;
+  opacity: 0.7;
+}
+
+.work-icon-image {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  image-rendering: pixelated;
+  filter: saturate(0.85);
+}
+
+@keyframes work-entry-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .t-side-image {
@@ -2145,36 +2494,231 @@ a.md-link.t-org:hover {
     --margin: 36px;
     --eye-w: 184px;
   }
+}
 
-  .buffer[data-kind="about"] .t-side-layout {
+@media (min-width: 1360px) {
+  .about-page {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .about-top {
+    grid-template-columns: minmax(0, 1fr) clamp(260px, 26%, 340px);
+    min-height: 300px;
+  }
+
+  .about-lower {
+    grid-template-columns: minmax(0, 72ch) minmax(0, 1fr);
   }
 }
 
-@media (max-width: 900px) {
-  .buffer[data-kind="about"] .t-side-image {
+@media (min-width: 701px) and (max-width: 1359px) {
+  .about-page {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    grid-template-areas:
+      "graph graph"
+      "bio profile"
+      "achievements achievements";
+    gap: 1rem;
+  }
+
+  .buffer[data-kind="about"] {
+    padding-right: 0;
+  }
+
+  .pane:has(.buffer[data-kind="about"]) .eye-host {
     display: none;
+  }
+
+  .about-top,
+  .about-lower {
+    display: contents;
+  }
+
+  .about-top .wave {
+    grid-area: graph;
+    width: 100%;
+    height: 300px;
+    min-height: 280px;
+  }
+
+  .about-profile {
+    grid-area: profile;
+    width: 260px;
+    height: 300px;
+  }
+
+  .about-bio-pane {
+    grid-area: bio;
+    padding-right: 1rem;
+  }
+
+  .about-achievements-pane {
+    grid-area: achievements;
+    padding: 1rem 0 0;
+    border-top: 1px solid color-mix(in srgb, var(--dim) 32%, transparent);
+    border-left: 0;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 880px) {
+  .about-page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "graph"
+      "bio"
+      "profile"
+      "achievements";
+  }
+
+  .about-top,
+  .about-lower {
+    display: contents;
+  }
+
+  .about-top .wave {
+    grid-area: graph;
+    width: 100%;
+    height: 280px;
+    min-height: 280px;
+  }
+
+  .about-bio-pane {
+    grid-area: bio;
+    padding: 0;
+  }
+
+  .about-profile {
+    grid-area: profile;
+    width: min(100%, 300px);
+    height: 300px;
+    justify-self: center;
+  }
+
+  .about-achievements-pane {
+    grid-area: achievements;
+    padding: 1rem 0 0;
+    border-top: 1px solid color-mix(in srgb, var(--dim) 32%, transparent);
+    border-left: 0;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 999px) {
+  .work-list {
+    --work-icon-size: 3rem;
+  }
+
+  .work-entry.has-work-icon {
+    grid-template-columns: 14ch 1.25rem minmax(0, 1fr) var(--work-icon-size);
   }
 }
 
 @media (min-width: 701px) and (max-width: 1000px) {
-  .pane {
-    --wall-w: min(clamp(320px, 40%, 560px), calc(100% - var(--eye-w) - 14 * var(--cell-w)));
+  .buffer[data-kind="project"].has-project-wall {
+    padding-right: 0;
+  }
+
+  .project-code-wall {
+    display: none;
   }
 }
 
 @media (max-width: 700px) {
+  .about-page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "graph"
+      "bio"
+      "profile"
+      "achievements";
+    gap: 1rem;
+  }
+
+  .about-top,
+  .about-lower {
+    display: contents;
+  }
+
+  .about-top .wave {
+    grid-area: graph;
+    width: 100%;
+    height: 240px;
+    min-height: 240px;
+    margin: 0;
+  }
+
+  .about-bio-pane {
+    grid-area: bio;
+    padding: 0;
+  }
+
+  .about-profile {
+    grid-area: profile;
+    width: min(100%, 300px);
+    height: 300px;
+    justify-self: center;
+  }
+
+  .about-achievements-pane {
+    grid-area: achievements;
+    padding: 1rem 0 0;
+    border-top: 1px solid color-mix(in srgb, var(--dim) 32%, transparent);
+    border-left: 0;
+  }
+
+  .achievements-list {
+    display: block;
+  }
+
+  .achievement-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.1rem;
+  }
+
+  .about-achievements-pane .achievements-list::before {
+    display: none;
+  }
+
+  .achievement-date {
+    padding: 0 0 0.25rem;
+    text-align: left;
+  }
+
+  .achievement-content {
+    grid-column: 1;
+    padding: 0 0 1.1rem 0.75rem;
+    border-left: 1px solid var(--dim);
+  }
+
+  .t-stack-grid {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, max-content);
+    grid-template-rows: none;
+    grid-auto-columns: auto;
+  }
+
+  .commit-cells {
+    grid-template-columns: 7ch 10ch minmax(0, 1fr);
+    align-items: start;
+    column-gap: 0.5rem;
+  }
+
+  .commit-repo {
+    display: none;
+  }
+
+  .commit-message {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+
   .cv-preview-frame {
     display: none;
   }
 
   .cv-preview-download {
     margin-top: 0;
-  }
-
-  .t-side-layout,
-  .buffer[data-kind="about"] .t-side-layout {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .pane {
@@ -2187,16 +2731,6 @@ a.md-link.t-org:hover {
 
   .project-code-wall {
     display: none;
-  }
-
-  .t-side-image {
-    width: min(100%, 360px);
-    margin-inline: auto;
-  }
-
-  .buffer[data-kind="about"] .t-side-layout {
-    gap: calc(2 * var(--cell-h));
-    margin-bottom: calc(2 * var(--cell-h));
   }
 
   .arc-grid {
@@ -2265,13 +2799,58 @@ a.md-link.t-org:hover {
 }
 
 @media (max-width: 700px) {
-  .t-work-row.has-work-icon {
-    grid-template-columns: minmax(0, 1fr);
+  .work-list {
+    --work-icon-size: 2.75rem;
   }
 
-  .t-work-icon {
-    width: 5rem;
-    margin-top: 1rem;
+  .work-entry,
+  .work-entry.has-work-icon {
+    grid-template-columns: 1rem var(--work-icon-size) minmax(0, 1fr);
+    grid-template-areas:
+      "graph date date"
+      "graph icon text"
+      "graph desc desc";
+  }
+
+  .work-date {
+    grid-area: date;
+  }
+
+  .work-graph {
+    grid-area: graph;
+  }
+
+  .work-copy {
+    display: contents;
+  }
+
+  .work-entry:not(.has-work-icon) .work-copy {
+    display: contents;
+  }
+
+  .work-icon {
+    grid-area: icon;
+    width: var(--work-icon-size);
+    height: var(--work-icon-size);
+    margin-top: 0;
+    align-self: start;
+  }
+
+  .work-graph {
+    font-size: 13px;
+  }
+
+  .achievement-row {
+    grid-template-columns: 1fr;
+    row-gap: 0.25rem;
+  }
+
+  .achievement-date {
+    padding: 0;
+    border-right: 0;
+    border-left: 1px solid var(--dim);
+    text-align: left;
+    padding-left: 0.75rem;
   }
   .editor {
     grid-template-columns: minmax(0, 1fr);
@@ -2409,6 +2988,9 @@ a.md-link.t-org:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .work-entry {
+    animation: none;
+  }
   .t-cursor::after {
     animation: none;
   }

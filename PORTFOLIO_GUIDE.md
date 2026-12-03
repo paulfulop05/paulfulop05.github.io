@@ -7,6 +7,7 @@ This project is a static portfolio with a small editor-style application in `sit
 - `portfolio.config.json` — identity, links, biography, projects, stack, work history, achievements, CV, and optional GitHub code-wall entries.
 - `scripts/build-data.mjs` — validates configuration, generates project/content data, syncs identity text, optionally fetches GitHub data, and preserves configured code-wall entries.
 - `github-snapshot.json` — generated GitHub repository count and contribution calendar consumed by the about page and PF graph.
+- `site/commits.json` — generated public recent commits, loaded lazily at the end of the stack page's contribution calendar.
 - `site/content.json` — generated portfolio content consumed by the editor UI.
 - `site/stack.json` — generated from `portfolio.config.json`; language, framework, tool, concept, and site lists are hardcoded configuration data. Existing icons are preserved when an item keeps the same name.
 - `wall.json` and `wall.txt` — generated code-wall data. These are untouched by offline builds unless a future build explicitly implements a local wall update.
@@ -24,6 +25,8 @@ This project is a static portfolio with a small editor-style application in `sit
 6. Run `node scripts/build-data.mjs`. The project appears in `site/content.json`, and the editor shows it on the next page load.
 
 The `more: true` flag puts a project under the More branch. Keep repository names stable because navigation and generated IDs use them.
+
+Each project's `stack` array is shown beside the `stack` label as a compact icon-and-name grid. It fills down each column before starting another; on small screens it switches to at most two columns. An empty or missing `stack` array omits the row.
 
 ## Updating the stack
 
@@ -75,6 +78,23 @@ node scripts/build-data.mjs --fetch-github --dry-run
 
 The preview fetches the public, non-fork repository count, this year's contribution calendar, and configured wall files. It writes nothing and reports repository count old → new, contribution total old → new, changed days, and each wall file's line count.
 
+Recent commit summaries are configured separately in `portfolio.config.json`:
+
+```json
+"commits": {
+  "count": 8,
+  "accounts": [
+    { "login": "paulfulop05", "label": "main" },
+    { "login": "<STUDENT-LOGIN>", "label": "student" }
+  ],
+  "excludeRepos": []
+}
+```
+
+Replace the student placeholder with the actual GitHub login when ready; entries whose login contains `<` are skipped. The fetch makes one GitHub commit-search request per configured, non-placeholder account, keeps only explicitly public repositories, removes excluded repositories and merge commits, and stores the first line of each message (up to 72 characters) in `site/commits.json`. A failed account request keeps that account's previous cached entries. `--dry-run` prints each account's result count and up to its first three messages without writing files. Offline builds do not read or write `site/commits.json`.
+
+The stack page loads this file only after its contribution calendar finishes. For each account with commits, the terminal shows the `git log --oneline` command, account label, and linked commit rows. Missing or empty commit data produces no commit section. Rows link the short SHA to GitHub and show date, message, and repository; narrow screens hide the repository column.
+
 When the preview is correct, run:
 
 ```text
@@ -103,6 +123,7 @@ Offline mode makes no `gh` calls. It syncs local configuration into generated co
 - `site/stack.json` for stack lists and preserved icons;
 - `index.html`, `site/index.html`, `favicon.svg`, `glimpse.js`, and `site/terminal.js` for identity text;
 - `github-snapshot.json` after an online fetch;
+- `site/commits.json` after an online fetch with a `commits` config;
 - `wall.json` and `wall.txt` after an online fetch with a `wall` config.
 
 ## Testing checklist

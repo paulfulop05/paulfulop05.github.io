@@ -285,5 +285,13 @@
       "Agile",
       "MVC"
     ]
+  },
+  "commits": {
+    "count": 8,
+    "accounts": [
+      { "login": "paulfulop05", "label": "main" },
+      { "login": "PaulFulop", "label": "student" }
+    ],
+    "excludeRepos": []
   }
 }

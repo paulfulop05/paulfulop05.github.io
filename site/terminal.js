@@ -56,7 +56,7 @@ function make(tag, className, text) {
 
 const SVG = "http://www.w3.org/2000/svg";
 
-function glyph(icon, letter) {
+export function glyph(icon, letter) {
   if (!icon?.path) return make("span", "t-glyph", (letter || "?").slice(0, 1));
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("viewBox", `0 0 ${icon.box || 24} ${icon.box || 24}`);
@@ -90,10 +90,11 @@ function fill(parent, segments) {
       parent.append(glyph(segment.icon, segment.letter));
       continue;
     }
-    const [text, className, href] = segment;
+    const [text, className, href, ariaLabel] = segment;
     if (href) {
       const link = make("a", `md-link${className ? ` ${className}` : ""}`, text);
       link.href = href;
+      if (ariaLabel) link.setAttribute("aria-label", ariaLabel);
       if (!href.startsWith("#")) {
         link.target = "_blank";
         link.rel = "noopener";
@@ -518,19 +519,21 @@ export function createTerminal(buffer, options) {
 
   document.addEventListener("visibilitychange", pace);
 
-  async function type(target, text, mine, pace = PACE.key) {
+  async function type(target, text, mine, pace = PACE.key, driveWatch = true) {
     for (let n = 1; n <= text.length; n++) {
       if (mine !== token) return false;
       target.textContent = text.slice(0, n);
-      options.watch?.pressChar(text[n - 1]);
-      const rect = target.getBoundingClientRect();
-      if (rect.width) options.watch?.focus(rect.right + 3, rect.top + rect.height / 2);
+      if (driveWatch) {
+        options.watch?.pressChar(text[n - 1]);
+        const rect = target.getBoundingClientRect();
+        if (rect.width) options.watch?.focus(rect.right + 3, rect.top + rect.height / 2);
+      }
       await sleep(between(...pace));
     }
     return mine === token;
   }
 
-  async function calendar(cal, mine, instant) {
+  async function calendar(cal, mine, instant, driveWatch = true) {
     if (instant) {
       cal.cells.forEach((cell) => cell.classList.add("is-on"));
       if (cal.done) cal.live.replaceChildren(make("span", "t-done", cal.done));
@@ -545,7 +548,7 @@ export function createTerminal(buffer, options) {
       for (const [text, cls] of monthParts(step)) {
         const part = make("span", cls);
         cal.args.append(part);
-        typed = await type(part, text, mine, CAL.key);
+        typed = await type(part, text, mine, CAL.key, driveWatch);
         if (!typed) break;
       }
       cal.code.classList.remove("is-typing");
@@ -555,8 +558,10 @@ export function createTerminal(buffer, options) {
         head?.classList.remove("is-head");
         head = cal.cells[k];
         head.classList.add("is-on", "is-head");
-        const rect = head.getBoundingClientRect();
-        if (rect.width) options.watch?.focus(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        if (driveWatch) {
+          const rect = head.getBoundingClientRect();
+          if (rect.width) options.watch?.focus(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        }
         await sleep(CAL.day);
       }
       await sleep(CAL.month);
@@ -568,20 +573,25 @@ export function createTerminal(buffer, options) {
 
   async function play(spec, mine) {
     const instant = reduced.matches;
+    const root = spec.pageRoot || buffer;
     if (!instant) onTyping?.(true);
     try {
       const appendOutput = async (lines, side, classes = {}) => {
-        let output = buffer;
-        if (side || classes.layoutClass) {
-          const layout = make("div", classes.layoutClass || "t-side-layout");
+        const parent = classes.outputParent || buffer;
+        let output = parent;
+        if (side || classes.layoutClass || classes.graph || classes.gutter !== undefined) {
+          const layout = make(classes.rowTag || "div", classes.layoutClass || "t-side-layout");
+          if (classes.stagger) layout.style.setProperty("--row-delay", `${classes.stagger}ms`);
           output = make("div", classes.copyClass || "t-side-copy");
+          if (classes.graph) layout.append(make("span", "work-graph", classes.graph));
+          if (classes.gutter !== undefined) layout.append(make("div", classes.gutterClass || "achievement-date", classes.gutter));
           layout.append(output);
           let sideHost = null;
           if (side) {
             sideHost = make("div", classes.sideClass || "t-side-image");
             layout.append(sideHost);
           }
-          buffer.append(layout);
+          parent.append(layout);
           if (sideHost) {
             if (classes.viewer && !classes.viewerInCopy && viewer) {
               sideHost.append(viewer.figure);
@@ -604,13 +614,155 @@ export function createTerminal(buffer, options) {
         return mine === token;
       };
 
-      for (const block of spec.blocks) {
+      const appendIdle = (parent, blinking) => {
+        const segments = [["> ", "t-caret"]];
+        if (blinking) segments.push(["", "t-cursor"]);
+        parent.append(row(prompt(spec.cwd, spec.branch), "t-prompt-row"), row(segments, `t-idle${blinking ? "" : " is-static"}`));
+      };
+
+      const runBlock = async (block, parent, driveWatch) => {
+        if (mine !== token) return false;
+        parent.append(row(prompt(spec.cwd, spec.branch), "t-prompt-row"));
+        const cmd = make("span", "t-cmd");
+        const line = row([["> ", "t-caret"]]);
+        line.firstChild.append(cmd);
+        parent.append(line);
+        if (instant) cmd.textContent = block.cmd;
+        else {
+          await sleep(PACE.gap);
+          if (mine !== token) return false;
+          if (!(await type(cmd, block.cmd, mine, PACE.key, driveWatch))) return false;
+          await sleep(PACE.enter);
+          if (mine !== token) return false;
+          if (driveWatch) options.watch?.pressKey("Enter");
+        }
+        if (block.link) {
+          cmd.replaceChildren(block.cmd.slice(0, block.cmd.length - block.link.text.length));
+          fill(cmd, [[block.link.text, "", block.link.href]]);
+        }
+        if (block.rows) {
+          const rowParent = block.rowsTag ? make(block.rowsTag, block.rowsClass || "") : parent;
+          if (block.rowsTag) {
+            if (block.rowsLabel) rowParent.setAttribute("aria-label", block.rowsLabel);
+            parent.append(rowParent);
+          }
+          for (const [k, entry] of block.rows.entries()) {
+            if (mine !== token) return false;
+            const classes = { ...entry, outputParent: rowParent };
+            if (block.stagger) classes.stagger = reduced.matches ? 0 : k * 70;
+            if (!(await appendOutput(entry.out, entry.side, classes))) return false;
+          }
+        } else if (!(await appendOutput(block.out, block.side, { ...block, outputParent: parent }))) {
+          return false;
+        }
+        if (mine !== token) return false;
+        if (block.mountPane) mounts.push(block.mountPane(parent));
+        if (block.mount) {
+          const host = make("div", "t-mount");
+          parent.append(host);
+          mounts.push(block.mount(host));
+        }
+        if (block.calendar) {
+          const cal = buildCalendar(block.calendar);
+          parent.append(cal.code, cal.block);
+          if (!(await calendar(cal, mine, instant, driveWatch))) return false;
+        }
+        if (block.viewer && !block.side && !block.viewerInCopy && viewer) {
+          parent.append(viewer.figure);
+          showShot(0);
+          restart(false);
+        }
+        return mine === token;
+      };
+
+      const steps = [];
+      for (let i = 0; i < spec.blocks.length;) {
+        const block = spec.blocks[i];
+        if (!block.group) {
+          steps.push({ group: null, blocks: [block] });
+          i += 1;
+          continue;
+        }
+        const blocks = [];
+        while (i < spec.blocks.length && spec.blocks[i].group === block.group) blocks.push(spec.blocks[i++]);
+        steps.push({ group: block.group, groupClass: block.groupClass, blocks });
+      }
+
+      let finalStepGrouped = false;
+      for (const step of steps) {
         if (mine !== token) return;
-        buffer.append(row(prompt(spec.cwd, spec.branch), "t-prompt-row"));
+        if (!step.group) {
+          finalStepGrouped = false;
+          if (step.blocks[0].loadBlocks) {
+            const blocks = await step.blocks[0].loadBlocks();
+            if (mine !== token) return;
+            for (const block of blocks || []) {
+              if (mine !== token) return;
+              if (!(await runBlock(block, root, true))) return;
+              if (mine !== token) return;
+            }
+            continue;
+          }
+          if (!(await runBlock(step.blocks[0], root, true))) return;
+          continue;
+        }
+
+        finalStepGrouped = true;
+        const group = make("div", step.groupClass || step.group);
+        root.append(group);
+        const lanes = new Map();
+        for (const block of step.blocks) {
+          const laneKey = `${step.group}:${block.paneKey || block.paneClass}`;
+          let lane = lanes.get(laneKey);
+          if (!lane) {
+            lane = { parent: make("section", block.paneClass || "about-pane"), blocks: [] };
+            group.append(lane.parent);
+            lanes.set(laneKey, lane);
+          }
+          lane.blocks.push(block);
+        }
+        const results = await Promise.all([...lanes.values()].map(async (lane, index) => {
+          if (index > 0) {
+            await sleep(200);
+            if (mine !== token) return false;
+          }
+          for (const block of lane.blocks) {
+            if (mine !== token) return false;
+            if (!(await runBlock(block, lane.parent, index === 0))) return false;
+            if (mine !== token) return false;
+          }
+          appendIdle(lane.parent, index === 0);
+          return mine === token;
+        }));
+        if (mine !== token || results.some((result) => !result)) return;
+      }
+      if (mine !== token) return;
+      if (!finalStepGrouped) appendIdle(root, true);
+
+      /* for (const block of spec.blocks) {
+        if (mine !== token) return;
+        let blockParent = activeParent;
+        if (block.group) {
+          let group = groups.get(block.group);
+          if (!group) {
+            group = make("div", block.groupClass || block.group);
+            (spec.pageRoot || buffer).append(group);
+            groups.set(block.group, group);
+          }
+          const paneKey = `${block.group}:${block.paneKey || block.paneClass || "pane"}`;
+          blockParent = panes.get(paneKey);
+          if (!blockParent) {
+            blockParent = make("section", block.paneClass || "about-pane");
+            group.append(blockParent);
+            panes.set(paneKey, blockParent);
+          }
+          activeParent = blockParent;
+        }
+        blockParent.append(row(prompt(spec.cwd, spec.branch), "t-prompt-row"));
         const cmd = make("span", "t-cmd");
         const line = row([["› ", "t-caret"]]);
         line.firstChild.append(cmd);
-        buffer.append(line);
+        blockParent.append(line);
         if (instant) cmd.textContent = block.cmd;
         else {
           await sleep(PACE.gap);
@@ -624,25 +776,32 @@ export function createTerminal(buffer, options) {
           fill(cmd, [[block.link.text, "", block.link.href]]);
         }
         if (block.rows) {
-          for (const entry of block.rows) {
-            if (!(await appendOutput(entry.out, entry.side, entry))) return;
+          const rowParent = block.rowsTag ? make(block.rowsTag, block.rowsClass || "") : blockParent;
+          if (block.rowsTag) {
+            if (block.rowsLabel) rowParent.setAttribute("aria-label", block.rowsLabel);
+            blockParent.append(rowParent);
           }
-        } else if (!(await appendOutput(block.out, block.side, block))) {
+          for (const [k, entry] of block.rows.entries()) {
+            const classes = { ...entry, outputParent: rowParent };
+            if (block.stagger) classes.stagger = reduced.matches ? 0 : k * 70;
+            if (!(await appendOutput(entry.out, entry.side, classes))) return;
+          }
+        } else if (!(await appendOutput(block.out, block.side, { ...block, outputParent: blockParent }))) {
           return;
         }
-        if (block.mountPane && mine === token) mounts.push(block.mountPane());
+        if (block.mountPane && mine === token) mounts.push(block.mountPane(blockParent));
         if (block.mount && mine === token) {
           const host = make("div", "t-mount");
-          buffer.append(host);
+          blockParent.append(host);
           mounts.push(block.mount(host));
         }
         if (block.calendar && mine === token) {
           const cal = buildCalendar(block.calendar);
-          buffer.append(cal.code, cal.block);
+          blockParent.append(cal.code, cal.block);
           if (!(await calendar(cal, mine, instant))) return;
         }
         if (block.viewer && !block.side && !block.viewerInCopy && mine === token) {
-          buffer.append(viewer.figure);
+          blockParent.append(viewer.figure);
           showShot(0);
           restart(false);
         }
@@ -650,7 +809,7 @@ export function createTerminal(buffer, options) {
       if (mine !== token) return;
       const idle = row(prompt(spec.cwd, spec.branch), "t-prompt-row");
       const cursor = row([["› ", "t-caret"], ["", "t-cursor"]], "t-idle");
-      buffer.append(idle, cursor);
+      */
     } finally {
       if (mine === token) onTyping?.(false);
     }
@@ -665,12 +824,25 @@ export function createTerminal(buffer, options) {
       hero = null;
       viewer = spec.shots?.length ? buildViewer(spec.shots) : null;
       buffer.replaceChildren();
-      if (spec.hero) {
-        const host = make("div", "wave");
-        buffer.append(host);
-        hero = spec.hero(host);
+      let pageRoot = buffer;
+      if (spec.pageClass) {
+        pageRoot = make("div", spec.pageClass);
+        buffer.append(pageRoot);
+        spec.pageRoot = pageRoot;
       }
-      for (const out of spec.head || []) buffer.append(row(out.segments, out.className));
+      if (spec.hero) {
+        const top = spec.heroLayoutClass ? make("div", spec.heroLayoutClass) : pageRoot;
+        if (top !== pageRoot) pageRoot.append(top);
+        const host = make("div", `wave${spec.heroClass ? ` ${spec.heroClass}` : ""}`);
+        top.append(host);
+        hero = spec.hero(host);
+        if (spec.heroSide) {
+          const side = make("div", spec.heroSideClass || "t-side-image");
+          top.append(side);
+          mounts.push(spec.heroSide(side));
+        }
+      }
+      for (const out of spec.head || []) pageRoot.append(row(out.segments, out.className));
       play(spec, mine);
       return hero;
     },

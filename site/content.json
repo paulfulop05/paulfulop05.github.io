@@ -1,12 +1,12 @@
 {
  "owner": "paulfulop05",
- "fetchedAt": "2026-12-03T13:59:32.327Z",
+ "fetchedAt": "2026-12-03T15:07:40.036Z",
  "about": {
   "repo": "paulfulop05",
   "lines": [
    "# Paul Fülöp",
    "",
-   "I am an undergraduate student in Computer Science and Mathematics with a strong interest in technology, problem-solving, and software development. I've built a strong foundation in algorithms, data structures, and analytical thinking, and I enjoy putting these concepts into practice through personal projects.\n\nI have a mild interest in game development, low-level programming in C/C++, and look forward to learning more about artificial intelligence and machine learning as I progress.\n\nOutside my studies, I train consistently as a calisthenics athlete and I also like playing chess, both casually and online. These activities give me a steady, enjoyable balance alongside my academic work.",
+   "I am an undergraduate student in Computer Science and Mathematics with a strong interest in technology, problem-solving, and software development. I've built a strong foundation in algorithms, data structures, and analytical thinking, and I enjoy putting these concepts into practice through personal projects.\n\nI have a mild interest in game development, low-level programming in C/C++, and look forward to learning more about artificial intelligence and machine learning as I progress.\n\nOutside my studies, I train consistently as a calisthenics athlete and I also love playing chess, volleyball and football.",
    "",
    "Cluj-Napoca · CS & Mathematics, Babeș-Bolyai University",
    "",
@@ -1207,7 +1207,7 @@
    "title": "Bachelor's in Computer Science",
    "org": "UBB FMI",
    "where": "Cluj-Napoca",
-   "desc": "Studying at Babeș-Bolyai University, Faculty of Mathematics and Computer Science. Coursework covers operating systems, networks, databases, web programming, software engineering, data structures, algorithms, and machine learning.",
+   "desc": "I learned most of the core concepts, languages, frameworks, and tools during my time as an undergraduate student at the UBB Faculty of Mathematics and Computer Science, where classes covered OS, networks, databases, web programming, software engineering principles, algorithms, OOP, AI, and more. Throughout my studies I also worked in teams with my colleagues and learned how to use Git properly and build software together, things I didn't know before.",
    "icon": "assets/icons/UBB.svg",
    "url": "https://www.cs.ubbcluj.ro/"
   },
@@ -1230,7 +1230,7 @@
   {
    "date": "2024-2025",
    "title": "Academic Achievement",
-   "description": "Maintained GPA of 8.01 / 10 over the first two semesters"
+   "description": "Maintained GPA of 8.46 / 10 over the first four semesters"
   },
   {
    "date": "2023, 2024",

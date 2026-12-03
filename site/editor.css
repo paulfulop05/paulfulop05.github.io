@@ -25,6 +25,7 @@ body {
 
 .stage {
   display: grid;
+  min-height: 0;
   width: 100%;
   box-sizing: border-box;
   padding-inline: var(--margin);
@@ -586,34 +587,15 @@ a.md-link:hover {
   color: var(--accent);
 }
 
-.bar-cols .value,
-.bar-graph .value {
+.bar-cols .value {
   color: var(--color1, var(--ink));
-}
-
-.bar-graph {
-  display: grid;
-  grid-template-columns: auto auto;
-  column-gap: calc(2 * var(--cell-w));
-  row-gap: 5px;
-  margin-left: auto !important;
-}
-
-.bar-graph .end {
-  text-align: right;
-}
-
-.bar-graph canvas {
-  grid-column: 1 / -1;
-  display: block;
-  margin-top: -2px;
 }
 
 .den {
   --worm: 108, 112, 224;
   position: absolute;
   top: 0;
-  right: 0;
+  right: 2px;
   width: 28px;
   height: 24px;
   padding: 0;
@@ -817,10 +799,12 @@ a.md-link:hover {
 
 .t-cal {
   display: grid;
+  container-type: inline-size;
   grid-template-columns: max-content repeat(var(--weeks), minmax(0, 1fr));
   gap: 2px;
   max-width: calc(4 * var(--cell-w) + var(--weeks) * 15px);
-  margin: 4px 0 0 calc(2 * var(--cell-w));
+  /* The last week/month label can extend beyond its single day-cell track. */
+  margin: 4px 3ch 0 calc(2 * var(--cell-w));
   color: var(--dim);
   font-size: 12px;
   line-height: 1;
@@ -838,6 +822,13 @@ a.md-link:hover {
 
 .t-cal-month {
   padding-bottom: 4px;
+}
+
+@container (max-width: 390px) {
+  .t-cal-month:nth-child(even of .t-cal-month),
+  .t-cal-week:nth-child(even of .t-cal-week) {
+    visibility: hidden;
+  }
 }
 
 .t-cal-week {
@@ -1298,7 +1289,7 @@ a.md-link:hover {
   min-width: 0;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--dim) 42%, transparent);
-  background: color-mix(var(--bg));
+  background: var(--bg);
 }
 
 .about-profile .profile-viewport {
@@ -2497,12 +2488,7 @@ a.md-link.t-org:hover {
   font-weight: 400;
 }
 
-@media (max-width: 1100px) {
-  body {
-    --margin: 36px;
-    --eye-w: 184px;
-  }
-}
+.project-wall-slot:empty { display: none; }
 
 @media (min-width: 1360px) {
   .about-page {
@@ -2515,11 +2501,43 @@ a.md-link.t-org:hover {
   }
 
   .about-lower {
-    grid-template-columns: minmax(0, 72ch) minmax(0, 1fr);
+    grid-template-columns: min(72ch, 55%) minmax(0, 1fr);
   }
 }
 
 @media (min-width: 701px) and (max-width: 1359px) {
+  body {
+    --margin: clamp(14px, 2vw, 24px);
+    --eye-w: 0px;
+    --desk-h: clamp(96px, 18vh, 156px);
+    --bar-h: 40px;
+  }
+
+  .editor {
+    grid-template-columns: clamp(142px, 20vw, 244px) minmax(0, 1fr);
+  }
+
+  .eye-host {
+    position: fixed;
+    top: 8px;
+    left: 50%;
+    right: auto;
+    width: 100px;
+    transform: translateX(-50%);
+  }
+
+  .breadcrumb-path { right: calc(50% + 62px); }
+  .bar, .bar-cols, .bar-state { gap: clamp(8px, 1.5vw, 20px); }
+
+  .buffer[data-kind="project"].has-project-wall { padding-right: 0; }
+  .project-code-wall {
+    position: relative;
+    inset: auto;
+    width: auto;
+    height: clamp(180px, 36vh, 320px);
+    margin: 1rem var(--cell-w) 0 calc(2 * var(--cell-w));
+    border: 1px solid var(--line);
+  }
   .about-page {
     grid-template-columns: minmax(0, 1fr) 260px;
     grid-template-areas:
@@ -2527,14 +2545,6 @@ a.md-link.t-org:hover {
       "bio profile"
       "achievements achievements";
     gap: 1rem;
-  }
-
-  .buffer[data-kind="about"] {
-    padding-right: 0;
-  }
-
-  .pane:has(.buffer[data-kind="about"]) .eye-host {
-    display: none;
   }
 
   .about-top,
@@ -2615,18 +2625,9 @@ a.md-link.t-org:hover {
     --work-icon-size: 3rem;
   }
 
-  .work-entry.has-work-icon {
-    grid-template-columns: 14ch 1.25rem minmax(0, 1fr) var(--work-icon-size);
-  }
-}
-
-@media (min-width: 701px) and (max-width: 1000px) {
-  .buffer[data-kind="project"].has-project-wall {
-    padding-right: 0;
-  }
-
-  .project-code-wall {
-    display: none;
+  .work-entry, .work-entry.has-work-icon {
+    grid-template-columns: 17ch 1rem var(--work-icon-size) minmax(0, 1fr);
+    grid-template-areas: "date graph icon text" ". graph desc desc";
   }
 }
 
@@ -2793,12 +2794,6 @@ a.md-link.t-org:hover {
   }
 }
 
-@media (min-width: 701px) and (max-width: 830px) {
-  body {
-    --margin: 20px;
-    --eye-w: clamp(88px, 100vw - 620px, 184px);
-  }
-}
 
 @media (max-width: 999px) {
   .bar-state {
@@ -2995,6 +2990,11 @@ a.md-link.t-org:hover {
   }
 }
 
+@media (max-height: 500px) {
+  body { --desk-h: 0px; }
+  .desk { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .work-entry {
     animation: none;
@@ -3041,8 +3041,6 @@ a.md-link.t-org:hover {
   }
 }
 
-/* visitor graph needs a /api/seen backend (the original used its own); hidden until you add one */
-.bar-graph{display:none}
 
 /* bright screenshots are dimmed by terminal.js (--shot-dim) so they don't flash against the dark UI; hover/focus shows them true */
 .term-shot img {

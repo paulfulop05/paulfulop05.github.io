@@ -8,20 +8,6 @@ const enter = document.querySelector(".enter");
 const note = document.querySelector(".note");
 const sources = document.querySelector(".sources");
 const layoutMap = navigator.keyboard?.getLayoutMap?.().catch(() => null) || Promise.resolve(null);
-const markSeen = () => {
-  let timer = 0;
-  const arm = () => {
-    clearTimeout(timer);
-    if (document.hidden) return;
-    timer = setTimeout(() => {
-      if (document.hidden) return;
-      document.removeEventListener("visibilitychange", arm);
-      navigator.sendBeacon?.("/api/seen");
-    }, 1000);
-  };
-  document.addEventListener("visibilitychange", arm);
-  arm();
-};
 
 const [wallData, wallText, keyboardLayout] = await Promise.all([
   fetch(`wall.json?v=${WALL_ASSET_V}`).then((response) => (response.ok ? response.json() : null)).catch(() => null),
@@ -75,4 +61,3 @@ createCodeWall(stage, {
     return { noteRoom };
   },
 });
-markSeen();

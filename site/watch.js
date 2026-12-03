@@ -37,7 +37,7 @@ const REPAIR = { idle: 1200, touch: 2500, keys: 2600, every: 500 };
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
-const narrow = matchMedia("(max-width: 700px)");
+const headerEye = matchMedia("(max-width: 1359px)");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const between = (low, high) => low + Math.random() * (high - low);
@@ -702,7 +702,7 @@ export function createWatch({ layer, deskHost, eyeHost, buffer, status, onState,
     const labelWidth = Math.max(...label.map((line) => g.measureText(line).width));
     const lx = clamp(box.cx - labelWidth / 2, 8, width - labelWidth - 8);
     const ly = box.cy + box.h / 2 + 10;
-    if (!narrow.matches && ly + label.length * 9 < height - 8) {
+    if (!headerEye.matches && ly + label.length * 9 < height - 8) {
       g.fillStyle = `rgba(${colors.ink}, ${(0.86 * alpha).toFixed(3)})`;
       label.forEach((line, k) => g.fillText(line, Math.round(lx), Math.round(ly) + k * 9 + 8 * EM_TOP));
       g.strokeStyle = `rgba(${colors.ink}, ${(0.22 * alpha).toFixed(3)})`;

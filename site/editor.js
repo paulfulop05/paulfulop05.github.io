@@ -123,31 +123,6 @@ const treeNodes = [
 ];
 
 const bar = createBar(barHost);
-let seenAt = 0;
-function loadSeen() {
-  if (document.hidden || Date.now() - seenAt < 600e3) return;
-  seenAt = Date.now();
-  load("/api/seen")
-    .then((data) => bar.setSeen(data))
-    .catch(() => {});
-}
-function markSeen() {
-  let timer = 0;
-  const arm = () => {
-    clearTimeout(timer);
-    if (document.hidden) return;
-    timer = setTimeout(() => {
-      if (document.hidden) return;
-      document.removeEventListener("visibilitychange", arm);
-      navigator.sendBeacon?.("/api/seen");
-    }, 1000);
-  };
-  document.addEventListener("visibilitychange", arm);
-  arm();
-}
-document.addEventListener("visibilitychange", loadSeen);
-loadSeen();
-markSeen();
 const KEYS = { wide: "j/k files · ↵ open · :help", touch: "tap a file · :help", closed: "tap ~/site ↓ · :help" };
 const paintKeys = () => bar.setKeys(narrow.matches ? (editor.classList.contains("is-tree-open") ? KEYS.touch : KEYS.closed) : KEYS.wide);
 paintKeys();
@@ -259,7 +234,10 @@ function projectSpec(project, parent) {
   const hasShots = Boolean(project.images?.length);
   const mountWall = hasWall
     ? () => {
-        if (narrow.matches) return () => {};
+        const stacked = matchMedia("(max-width: 1359px)");
+        // Keep the inline position stable when resizing after playback has finished.
+        const slot = make("div", "project-wall-slot");
+        buffer.append(slot);
         const wallHost = make("div", "project-code-wall");
         wallHost.tabIndex = 0;
         wallHost.setAttribute("aria-label", `${project.repo} source code viewer`);
@@ -268,13 +246,13 @@ function projectSpec(project, parent) {
         accessible.textContent = wallFiles.map((file) => `// -- ${file.path} --\n${file.lines.join("\n")}`).join("\n\n");
         wallHost.append(accessible);
         const placeWall = () => {
-          const target = narrow.matches ? buffer : pane;
+          const target = stacked.matches ? slot : pane;
           if (wallHost.parentElement !== target) target.append(wallHost);
         };
         placeWall();
-        narrow.addEventListener("change", placeWall);
+        stacked.addEventListener("change", placeWall);
         const files = wallFiles.map((file) => ({ ...file, url: "" }));
-        const codeWall = createCodeWall(wallHost, {
+        const startWall = () => createCodeWall(wallHost, {
           compact: true,
           edgeToEdge: true,
           loop: false,
@@ -286,17 +264,20 @@ function projectSpec(project, parent) {
           wallData: { files },
           features: { scroll: true, ...(reduced.matches ? { boot: false, ghostRewrite: false } : {}) },
         });
+        let codeWall;
         const observer = new IntersectionObserver(([entry]) => {
-          if (entry.isIntersecting) codeWall.resume();
-          else codeWall.pause();
+          if (entry.isIntersecting) {
+            codeWall ??= startWall();
+            codeWall.resume();
+          } else codeWall?.pause();
         });
-        codeWall.pause();
         observer.observe(wallHost);
         return () => {
           observer.disconnect();
-          narrow.removeEventListener("change", placeWall);
-          codeWall.destroy();
+          stacked.removeEventListener("change", placeWall);
+          codeWall?.destroy();
           wallHost.remove();
+          slot.remove();
           buffer.classList.remove("has-project-wall");
         };
       }

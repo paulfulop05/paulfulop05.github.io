@@ -77,7 +77,7 @@ The optional `wall` array belongs in `portfolio.config.json`:
 ]
 ```
 
-Online builds fetch each configured file from the repository default branch, normalize BOM/line endings/tabs/trailing whitespace, and keep the requested number of lines. The published URL points to the branch and path. Private repositories are skipped. A failed file keeps its previous `wall.json` entry when one exists. If `wall` is absent, `wall.json` and `wall.txt` are not touched.
+Online builds fetch each configured file from the repository default branch, normalize BOM/line endings/tabs/trailing whitespace, and keep the requested number of lines. The published URL points to the branch and path. Private repositories are skipped. A failed file fetch can keep its cached entry only after the repository is confirmed public. If visibility cannot be checked, it is skipped. If `wall` is absent, `wall.json` and `wall.txt` are not touched.
 
 ## Updating from GitHub
 
@@ -139,9 +139,9 @@ Repositories are filtered in two stages:
 ]
 ```
 
-Use the repository's exact casing. Exclusions apply across all configured accounts. After the private/exclusion filters, merge titles beginning with “merge” or “merging” (case-insensitive) are removed. Each saved item contains a seven-character SHA, date, first message line (trimmed to 72 characters), repository name, and GitHub commit URL. A failed account request warns and preserves that account's previous entries in `site/commits.json`; a successful request replaces that account's list. The online build stages all outputs and writes only after the fetch work completes. Offline builds do not read or write `site/commits.json`.
+Use the repository's exact casing. Exclusions apply across all configured accounts. After the private/exclusion filters, merge titles beginning with “merge” or “merging” (case-insensitive) are removed. Each saved item contains a seven-character SHA, date, first message line (trimmed to 72 characters), repository name, and GitHub commit URL. A failed account request warns and rechecks cached repositories; only entries still verifiably public and not excluded are retained; a successful request replaces that account's list. The online build stages all outputs and writes only after the fetch work completes. Offline builds do not read or write `site/commits.json`.
 
-The stack page loads this file only after its contribution calendar finishes. For each account with commits, the terminal shows `git log --oneline -n <count> --author=<login>`, the account label, and linked commit rows. Missing or empty commit data produces no commit section. Rows link the short SHA to GitHub and show date, message, and repository; narrow screens hide the repository column. The repository includes an empty `site/commits.json` cache so the offline stack page has no missing-file request before the first online fetch.
+The stack page loads this file just before its final contribution-calendar command. For each account with commits, the terminal shows `git log --oneline -n <count> --author=<login>`, the account label, and linked commit rows. Missing or empty commit data produces no commit section. Rows link the short SHA to GitHub and show date, message, and repository; narrow screens hide the repository column. The repository includes a `site/commits.json` cache so the offline stack page has no missing-file request before the first online fetch.
 
 When the preview is correct, run:
 

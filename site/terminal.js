@@ -494,7 +494,7 @@ export function createTerminal(buffer, options) {
       back.src = shot.file;
     }
     v.name.textContent = shot.name || shot.file.split("/").pop();
-    if (shot.kind === "film" && /^https?:\/\//.test(shot.source || "")) {
+    if (shot.kind === "film" && externalLink(shot.source) && /^https?:\/\//i.test(shot.source)) {
       const url = new URL(shot.source);
       const link = make("a", "md-link", `${url.host}/${url.pathname.split("/")[1]}`);
       link.href = shot.source;

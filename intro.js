@@ -9,11 +9,13 @@ const note = document.querySelector(".note");
 const sources = document.querySelector(".sources");
 const layoutMap = navigator.keyboard?.getLayoutMap?.().catch(() => null) || Promise.resolve(null);
 
-const [wallData, wallText, keyboardLayout] = await Promise.all([
+const [wallData, keyboardLayout] = await Promise.all([
   fetch(`wall.json?v=${WALL_ASSET_V}`).then((response) => (response.ok ? response.json() : null)).catch(() => null),
-  fetch(`wall.txt?v=${WALL_ASSET_V}`).then((response) => (response.ok ? response.text() : "")).catch(() => ""),
   Promise.all([document.fonts.load('15px "Plex Mono"'), layoutMap]).then(([, map]) => map),
 ]);
+const wallText = wallData?.files?.length ? "" : await fetch(`wall.txt?v=${WALL_ASSET_V}`)
+  .then(response => response.ok ? response.text() : "")
+  .catch(() => "");
 
 createCodeWall(stage, {
   wallData,

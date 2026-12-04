@@ -3,7 +3,6 @@
 //   node scripts/build-data.mjs                 # offline mode: applies portfolio.config.json using sample/existing GitHub stats
 //   node scripts/build-data.mjs --fetch-github  # online mode: also fetches GitHub stats, calendar, code wall & recent commits via `gh` CLI
 import { execFileSync } from "node:child_process";
-import { externalLink } from "../intros/shared/urls.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,6 +13,9 @@ const FETCH_GH = process.argv.includes("--fetch-github");
 const DRY_RUN = process.argv.includes("--dry-run");
 
 const ID = CONFIG.identity;
+if (!ID?.name || !ID.domain || typeof ID.tagline !== "string" || typeof CONFIG.about?.bio !== "string") {
+  throw new Error("Missing required portfolio identity or about.bio");
+}
 const OWNER = ID.github;
 const now = new Date();
 const iso = now.toISOString();
@@ -66,7 +68,10 @@ function assetPath(input, field) {
 }
 
 function checkLink(value, field) {
-  if (value != null && !externalLink(value)) throw new Error(field + ": expected an HTTP(S) or mailto URL");
+  if (value == null) return;
+  if (typeof value !== "string" || !URL.canParse(value) || !["http:", "https:", "mailto:"].includes(new URL(value).protocol)) {
+    throw new Error(field + ": expected an HTTP(S) or mailto URL");
+  }
 }
 
 function projectCode(project) {
@@ -196,7 +201,7 @@ function syncIdentity() {
   write("site/editor.js", ed);
 }
 
-if (!/^[a-z0-9][a-z0-9-]{0,38}$/i.test(OWNER)) throw new Error("identity.github: invalid GitHub login");
+if (typeof OWNER !== "string" || !/^[a-z0-9][a-z0-9-]{0,38}$/i.test(OWNER)) throw new Error("identity.github: invalid GitHub login");
 if (!Array.isArray(CONFIG.projects)) throw new Error("projects: expected an array");
 if (CONFIG.cv) {
   assetPath(CONFIG.cv.file, "cv.file");
@@ -291,6 +296,14 @@ if (FETCH_GH) {
     const previousWall = readJson("wall.json");
     const files = [];
     for (const entry of configuredWall) {
+      if (!/^[a-z0-9][a-z0-9-]*\/[\w.-]+$/i.test(entry.repo) || [".", ".."].includes(entry.repo.split("/")[1])) {
+        throw new Error("wall.repo: expected OWNER/REPOSITORY");
+      }
+      const segments = typeof entry.path === "string" ? entry.path.split("/") : [];
+      if (!segments.length || segments.some(part => !part || part === "." || part === ".." || /[\\\x00-\x1f]/.test(part))) {
+        throw new Error("wall.path: expected a relative repository file path");
+      }
+      const encodedPath = segments.map(encodeURIComponent).join("/");
       const repoInfo = ghTry(`repos/${entry.repo}`);
       if (!repoInfo) {
         console.warn(`Warning: skipping ${entry.repo}; public visibility could not be verified.`);
@@ -302,12 +315,13 @@ if (FETCH_GH) {
       }
       try {
         const branch = repoInfo.default_branch;
-        const source = ghRaw(`repos/${entry.repo}/contents/${entry.path}?ref=${encodeURIComponent(branch)}`);
+        const source = ghRaw(`repos/${entry.repo}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`);
         const lines = source.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\t/g, "  ").split("\n").slice(0, entry.lines ?? 80).map((line) => line.replace(/\s+$/, ""));
         files.push({ repo: entry.repo, path: entry.path, lang: entry.lang || "text", firstLine: 1, url: `https://github.com/${entry.repo}/blob/${branch}/${entry.path}`, lines });
       } catch {
         console.warn(`Warning: could not fetch wall file ${entry.repo}:${entry.path}; keeping its previous entry.`);
-        const old = previousWall.files?.find((file) => (file.repo === entry.repo || file.repo === entry.repo.split("/").at(-1)) && file.path === entry.path);
+        const old = previousWall.files?.find(file => file.path === entry.path &&
+          (file.repo === entry.repo || file.url?.startsWith(`https://github.com/${entry.repo}/blob/`)));
         if (old) files.push(old);
       }
     }
@@ -380,13 +394,14 @@ if (FETCH_GH) {
       messages: account.commits.slice(0, 3).map((commit) => commit.message),
     })));
   }
+  const previousDays = new Map((previousSnapshot.contributions?.days || []).map(day => [day.date, day]));
   pendingWrites.set("__fetchSummary", {
     oldRepos: previousSnapshot.repositoryCount,
     newRepos: snapshot.repositoryCount,
     oldTotal: previousSnapshot.contributions?.total ?? 0,
     newTotal: snapshot.contributions.total,
     daysChanged: snapshot.contributions.days.reduce((count, day) => {
-      const old = previousSnapshot.contributions?.days?.find((candidate) => candidate.date === day.date);
+      const old = previousDays.get(day.date);
       return count + (day.count !== old?.count || day.level !== old?.level ? 1 : 0);
     }, 0),
   });
@@ -440,21 +455,21 @@ write("site/content.json", {
   links: CONFIG.links || [],
 });
 if (FETCH_GH && DRY_RUN) {
-    const summary = pendingWrites.get("__fetchSummary");
-    console.log(`repo count: ${summary.oldRepos} -> ${summary.newRepos}`);
-    console.log(`contributions total: ${summary.oldTotal} -> ${summary.newTotal}`);
-    console.log(`days changed: ${summary.daysChanged}`);
-    for (const line of pendingWrites.get("__wallSummary") || []) console.log(line);
-    for (const account of pendingWrites.get("__commitsSummary") || []) {
-      console.log(`commits ${account.login} (${account.label}): ${account.count}`);
-      for (const message of account.messages) console.log(`  ${message}`);
-    }
+  const summary = pendingWrites.get("__fetchSummary");
+  console.log(`repo count: ${summary.oldRepos} -> ${summary.newRepos}`);
+  console.log(`contributions total: ${summary.oldTotal} -> ${summary.newTotal}`);
+  console.log(`days changed: ${summary.daysChanged}`);
+  for (const line of pendingWrites.get("__wallSummary") || []) console.log(line);
+  for (const account of pendingWrites.get("__commitsSummary") || []) {
+    console.log(`commits ${account.login} (${account.label}): ${account.count}`);
+    for (const message of account.messages) console.log(`  ${message}`);
+  }
 } else if (!DRY_RUN) {
-    for (const [file, output] of pendingWrites) {
-      if (file.startsWith("__")) continue;
-      fs.mkdirSync(path.dirname(path.join(ROOT, file)), { recursive: true });
-      fs.writeFileSync(path.join(ROOT, file), output);
-      console.log("wrote", file);
-    }
+  for (const [file, output] of pendingWrites) {
+    if (file.startsWith("__")) continue;
+    fs.mkdirSync(path.dirname(path.join(ROOT, file)), { recursive: true });
+    fs.writeFileSync(path.join(ROOT, file), output);
+    console.log("wrote", file);
+  }
 }
 console.log(`done (${FETCH_GH ? "online" : "offline"}): ${projects.length} projects`);

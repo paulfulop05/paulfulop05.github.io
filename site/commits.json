@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-12-03T19:20:20.917Z",
+ "fetchedAt": "2026-12-04T13:11:02.323Z",
  "accounts": [
   {
    "login": "paulfulop05",
@@ -9,22 +9,22 @@
      "sha7": "614c5c4",
      "date": "2026-11-30",
      "message": "Add acknowledgements and licensing information",
-     "repo": "nvim-portfolio",
-     "url": "https://github.com/paulfulop05/nvim-portfolio/commit/614c5c4debdd4583d8c1766fc30e00f04235042d"
+     "repo": "paulfulop05.github.io",
+     "url": "https://github.com/paulfulop05/paulfulop05.github.io/commit/614c5c4debdd4583d8c1766fc30e00f04235042d"
     },
     {
      "sha7": "fb7b33b",
      "date": "2026-11-30",
      "message": "Simplify README by removing extensive setup details",
-     "repo": "nvim-portfolio",
-     "url": "https://github.com/paulfulop05/nvim-portfolio/commit/fb7b33b7ef544766c1ec4c90814466a40169b1b0"
+     "repo": "paulfulop05.github.io",
+     "url": "https://github.com/paulfulop05/paulfulop05.github.io/commit/fb7b33b7ef544766c1ec4c90814466a40169b1b0"
     },
     {
      "sha7": "c3427cb",
      "date": "2026-11-30",
      "message": "Initial commit",
-     "repo": "nvim-portfolio",
-     "url": "https://github.com/paulfulop05/nvim-portfolio/commit/c3427cb02bff51812766f0dc395f8150b6f1cdc7"
+     "repo": "paulfulop05.github.io",
+     "url": "https://github.com/paulfulop05/paulfulop05.github.io/commit/c3427cb02bff51812766f0dc395f8150b6f1cdc7"
     },
     {
      "sha7": "b61a64c",
@@ -43,8 +43,8 @@
      "sha7": "81689ce",
      "date": "2026-11-30",
      "message": "changes",
-     "repo": "nvim-portfolio",
-     "url": "https://github.com/paulfulop05/nvim-portfolio/commit/81689ce78d3caa84af0dd220642a218f00f4d166"
+     "repo": "paulfulop05.github.io",
+     "url": "https://github.com/paulfulop05/paulfulop05.github.io/commit/81689ce78d3caa84af0dd220642a218f00f4d166"
     },
     {
      "sha7": "1e455c4",

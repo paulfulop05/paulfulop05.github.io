@@ -919,6 +919,9 @@ export function createWatch({ layer, deskHost, eyeHost, buffer, status, onState,
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("touchstart", onTouch);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", onTouch, true);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
+      document.removeEventListener("visibilitychange", wake);
     },
   };
 }

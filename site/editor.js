@@ -493,7 +493,7 @@ function workSpec() {
             { segments: [workHeader(item)], className: "work-text" },
             ...paragraphs(item.desc).map((part) => ({ segments: [part], className: "work-description" })),
           ],
-          layoutClass: `work-entry${item.icon ? " has-work-icon" : ""}`,
+          layoutClass: "work-entry",
           copyClass: "work-copy",
           ...(item.icon
             ? {

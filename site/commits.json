@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-12-04T13:11:02.323Z",
+ "fetchedAt": "2026-12-05T12:11:11.376Z",
  "accounts": [
   {
    "login": "paulfulop05",
@@ -40,32 +40,32 @@
    "label": "student",
    "commits": [
     {
-     "sha7": "81689ce",
-     "date": "2026-11-30",
-     "message": "changes",
+     "sha7": "76ec337",
+     "date": "2026-12-04",
+     "message": "updating guide.md",
      "repo": "paulfulop05.github.io",
-     "url": "https://github.com/paulfulop05/paulfulop05.github.io/commit/81689ce78d3caa84af0dd220642a218f00f4d166"
+     "url": "https://github.com/paulfulop05/paulfulop05.github.io/commit/76ec337af1b3a7b4be081522d9cfa652d3fcf8ad"
     },
     {
-     "sha7": "1e455c4",
-     "date": "2026-11-24",
-     "message": "fixing mailtrap api token breaking on the github pipeline",
-     "repo": "Momentifly-backend",
-     "url": "https://github.com/INTEGRA-Momentifly/Momentifly-backend/commit/1e455c4e00ffc4145efc6a088a38711a81e4ad39"
+     "sha7": "30a05f7",
+     "date": "2026-12-04",
+     "message": "changes 17",
+     "repo": "paulfulop05.github.io",
+     "url": "https://github.com/paulfulop05/paulfulop05.github.io/commit/30a05f7e57f093dc4017662a8b7237d30f7d469f"
     },
     {
-     "sha7": "24b7126",
-     "date": "2026-11-23",
-     "message": "fixing quests on dataseeder",
-     "repo": "Momentifly-backend",
-     "url": "https://github.com/INTEGRA-Momentifly/Momentifly-backend/commit/24b71260e4526ab0c94dbb056616e01d12f38dd5"
+     "sha7": "acd3add",
+     "date": "2026-12-04",
+     "message": "changes 16",
+     "repo": "paulfulop05.github.io",
+     "url": "https://github.com/paulfulop05/paulfulop05.github.io/commit/acd3add41d162154268827d805bee14d61aad52c"
     },
     {
-     "sha7": "bd0d557",
-     "date": "2026-11-23",
-     "message": "fixing quest inconsitencies after merge",
-     "repo": "Momentifly-backend",
-     "url": "https://github.com/INTEGRA-Momentifly/Momentifly-backend/commit/bd0d5570191cf27feb0ca1c06a53e20afbe59263"
+     "sha7": "cf09963",
+     "date": "2026-12-03",
+     "message": "changes 15",
+     "repo": "paulfulop05.github.io",
+     "url": "https://github.com/paulfulop05/paulfulop05.github.io/commit/cf09963c063e8fc473d32a38fbdf5a8eb5f3500f"
     }
    ]
   }

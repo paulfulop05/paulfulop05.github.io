@@ -410,7 +410,7 @@ if (FETCH_GH) {
   if (!DRY_RUN) {
     const previousStack = readJson("site/stack.json");
     const previousIcons = new Map(
-      [...(previousStack.languages || []), ...(previousStack.frameworks || []), ...(previousStack.tools || []), ...(previousStack.site || [])]
+      [...(previousStack.languages || []), ...(previousStack.frameworks || []), ...(previousStack.libraries || []), ...(previousStack.tools || []), ...(previousStack.site || [])]
         .filter((item) => item.icon)
         .map((item) => [item.name, item.icon])
     );
@@ -425,6 +425,7 @@ if (FETCH_GH) {
       owner: OWNER,
       languages: stackItems(stackConfig.languages),
       frameworks: stackItems(stackConfig.frameworks),
+      libraries: (stackConfig.libraries || []).map(item => ({ name: typeof item === "string" ? item : item.name })),
       tools: stackItems(stackConfig.tools),
       ai: stackItems(stackConfig.ai),
       concepts: stackConfig.concepts || [],

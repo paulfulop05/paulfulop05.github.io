@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-12-05T12:11:11.376Z",
+ "fetchedAt": "2026-12-06T12:21:07.744Z",
  "accounts": [
   {
    "login": "paulfulop05",
@@ -40,32 +40,32 @@
    "label": "student",
    "commits": [
     {
-     "sha7": "76ec337",
-     "date": "2026-12-04",
-     "message": "updating guide.md",
-     "repo": "paulfulop05.github.io",
-     "url": "https://github.com/paulfulop05/paulfulop05.github.io/commit/76ec337af1b3a7b4be081522d9cfa652d3fcf8ad"
+     "sha7": "caa9664",
+     "date": "2026-12-06",
+     "message": "changed ascii",
+     "repo": "paulfulop05",
+     "url": "https://github.com/paulfulop05/paulfulop05/commit/caa9664ac3f3f433a740b36b8a6a44bd3483643a"
     },
     {
-     "sha7": "30a05f7",
-     "date": "2026-12-04",
-     "message": "changes 17",
+     "sha7": "94d3173",
+     "date": "2026-12-05",
+     "message": "changed cv again",
      "repo": "paulfulop05.github.io",
-     "url": "https://github.com/paulfulop05/paulfulop05.github.io/commit/30a05f7e57f093dc4017662a8b7237d30f7d469f"
+     "url": "https://github.com/paulfulop05/paulfulop05.github.io/commit/94d3173fc4909eb602e246f3ecd898a1164a49a7"
     },
     {
-     "sha7": "acd3add",
-     "date": "2026-12-04",
-     "message": "changes 16",
+     "sha7": "f0b8949",
+     "date": "2026-12-05",
+     "message": "changed cv",
      "repo": "paulfulop05.github.io",
-     "url": "https://github.com/paulfulop05/paulfulop05.github.io/commit/acd3add41d162154268827d805bee14d61aad52c"
+     "url": "https://github.com/paulfulop05/paulfulop05.github.io/commit/f0b8949ebbd9e9a4393ba5175f56dc7e8b0ed157"
     },
     {
-     "sha7": "cf09963",
-     "date": "2026-12-03",
-     "message": "changes 15",
+     "sha7": "ec40b87",
+     "date": "2026-12-05",
+     "message": "update fetch",
      "repo": "paulfulop05.github.io",
-     "url": "https://github.com/paulfulop05/paulfulop05.github.io/commit/cf09963c063e8fc473d32a38fbdf5a8eb5f3500f"
+     "url": "https://github.com/paulfulop05/paulfulop05.github.io/commit/ec40b875e7a4bb3afd81614769ee39874b93ec3b"
     }
    ]
   }

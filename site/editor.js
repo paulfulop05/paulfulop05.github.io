@@ -51,7 +51,8 @@ const [content, snapshot, stack] = await Promise.all([
 await document.fonts.load('10px "Plex Mono"');
 const days = snapshot.contributions.days;
 const stackIcons = new Map();
-for (const item of [...(stack?.languages || []), ...(stack?.frameworks || []), ...(stack?.tools || []), ...(stack?.ai || []), ...(stack?.site || [])]) {
+const libraryNames = new Set((stack?.libraries || []).map(item => item.name));
+for (const item of [...(stack?.languages || []), ...(stack?.frameworks || []), ...(stack?.libraries || []), ...(stack?.tools || []), ...(stack?.ai || []), ...(stack?.site || [])]) {
   if (item.icon) stackIcons.set(item.name, item.icon);
 }
 const stackGrid = (names = []) => {
@@ -63,7 +64,9 @@ const stackGrid = (names = []) => {
       grid.style.setProperty("--stack-rows", String(rows));
       for (const name of names) {
         const item = make("span", "t-stack-item");
-        item.append(glyph(stackIcons.get(name), name), make("span", "t-stack-name", name));
+        const isLibrary = libraryNames.has(name);
+        if (!isLibrary) item.append(glyph(stackIcons.get(name), name));
+        item.append(make("span", isLibrary ? "t-library" : "t-stack-name", name));
         grid.append(item);
       }
       return grid;
@@ -91,7 +94,7 @@ const about = (() => {
 })();
 
 function stackGroups() {
-  return { languages: stack.languages || [], frameworks: stack.frameworks || [], tools: stack.tools || [], concepts: stack.concepts || [] };
+  return { languages: stack.languages || [], frameworks: stack.frameworks || [], libraries: stack.libraries || [], tools: stack.tools || [], concepts: stack.concepts || [] };
 }
 const { root: projectRoot, folders, files: projectEntries } = projectTree(content.projects, content.more);
 const entries = [
@@ -427,10 +430,11 @@ function stackSpec() {
     cwd: "~/site/stack",
     branch: null,
     blocks: [
-      { cmd: "stack --description", out: [{ segments: ["languages, frameworks, tools, and core concepts I’ve used along the way"], className: "t-prose" }] },
+      { cmd: "stack --description", out: [{ segments: ["languages, frameworks, libraries, tools, and core concepts I’ve used in my projects"], className: "t-prose" }] },
       { cmd: "stack --languages", out: grid(groups.languages) },
       { cmd: "stack --frameworks", out: grid(groups.frameworks) },
       { cmd: "stack --tools", out: grid(groups.tools) },
+      { cmd: "stack --libraries", out: groups.libraries.map(({ name }) => ({ segments: [[name, "t-library"]] })) },
       { cmd: "stack --concepts", out: groups.concepts.map((name) => ({ segments: [[name, "md-code"]] })) },
       ...(stack.ai?.length ? [{ cmd: "stack --ai-tools", out: [...grid(stack.ai), { segments: ["listed by the owner"], className: "t-dim" }] }] : []),
       { cmd: "stack --site", out: stack.site.map((tool) => ({ segments: [{ icon: tool.icon, letter: tool.name }, " ", [tool.name.padEnd(20)], [tool.via, "t-dim"]] })) },
@@ -578,7 +582,7 @@ function textOf(entry) {
   if (entry.kind === "project") return [entry.data.repo, entry.data.description, entry.data.language, entry.data.lines.join(" ")].join(" ");
   if (entry.kind === "about") return content.about.lines.join(" ");
   const groups = stackGroups();
-  return [...groups.languages, ...groups.frameworks, ...groups.tools, ...(stack.ai || []), ...stack.site, ...groups.concepts.map((name) => ({ name }))].map((item) => item.name).join(" ");
+  return [...groups.languages, ...groups.frameworks, ...groups.libraries, ...groups.tools, ...(stack.ai || []), ...stack.site, ...groups.concepts.map((name) => ({ name }))].map((item) => item.name).join(" ");
 }
 
 function barView(entry) {
@@ -597,7 +601,7 @@ function barView(entry) {
   if (entry.kind === "help") return [["COMMAND", ":help"], ["NAV", "j/k · arrows"]];
   if (entry.kind === "stack") {
     const groups = stackGroups();
-    return [["LANGS", String(groups.languages.length)], ["FRAMEWORKS", String(groups.frameworks.length)], ["TOOLS", String(groups.tools.length)], ["CONCEPTS", String(groups.concepts.length)]];
+    return [["LANGS", String(groups.languages.length)], ["FRAMEWORKS", String(groups.frameworks.length)], ["LIBS", String(groups.libraries.length)], ["TOOLS", String(groups.tools.length)], ["CONCEPTS", String(groups.concepts.length)]];
   }
   return [["REPOS", fmt(snapshot.repositoryCount)]];
 }

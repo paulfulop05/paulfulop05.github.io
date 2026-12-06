@@ -8,6 +8,7 @@ body {
   --line: #292c31;
   --kw: #9ab0c4;
   --str: #b9c4b0;
+  --library: #cf9696;
   --fn: #c4b8d6;
   --ty: #a3c4c0;
   --num: #d3a37a;
@@ -714,6 +715,10 @@ a.md-link:hover {
   text-align: center;
   vertical-align: -2px;
   opacity: 0.8;
+}
+
+.t-library {
+  color: var(--library);
 }
 
 .stack-command-grid {
